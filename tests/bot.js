@@ -4,6 +4,7 @@ window.__bot = (o = {}) => { // o.miss = probabilità di sbagliare un ostacolo, 
   const s0 = g.state; if (s0 === 'title') document.getElementById('bStart').click();
   const key = (c, d) => dispatchEvent(new KeyboardEvent(d ? 'keydown' : 'keyup', { code: c }));
   const tick = () => {
+    for (const e of g.ents) if (!Number.isFinite(e.im.x + e.im.y)) window.__invisible = (window.__invisible || 0) + 1; // oggetti attivi ma non disegnati
     const st = g.state + (g.ln ?? '') + (g.boss ? ':' + g.boss.left : ''); if (st !== last) { L.push([Math.round((performance.now() - t0) / 100) / 10, st, 'hp' + g.hp, 'r' + g.runes, 'e' + Math.round(g.en)]); last = st; } if (g.hp !== hp) { L.push(['hp', g.hp, g.ents.filter((e) => Math.abs(e.x - g.v.px) < 200 && !e.k.get).map((e) => e.kind).join()]); hp = g.hp; }
     if (!document.getElementById('story').hidden && !o.read) key('Enter', 1);
     if (g.state === 'dead' && !document.getElementById('over').hidden) document.getElementById('bRetry').click();

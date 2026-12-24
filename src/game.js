@@ -227,7 +227,7 @@ export class Game extends Phaser.Scene {
 
   // ------------------------------------------------------------ oggetti
   spawn(kind, arrive, o = {}) { // arriva sul giocatore fra "arrive" secondi
-    if (kind === 'heal') kind = 'whisky'; const k = KIND[kind], v = (o.v || this.speed) * (1 + (k.extra || 0)), tex = kind === 'fly' ? 'fly0' : kind.startsWith('spear') ? 'tailFox' : kind; const e = { kind, k, vx: v, x: this.v.px + arrive * v, y: o.y ?? k.cy ?? 0, t: rnd(0, 6), live: true, ...o, v: undefined, y0: undefined };
+    if (kind === 'heal') kind = 'whisky'; const k = KIND[kind], v = (o.v || this.speed) * (1 + (k.extra || 0)), tex = kind === 'fly' ? 'fly0' : kind.startsWith('spear') ? 'tailFox' : kind; const e = { kind, k, vx: v, x: this.v.px + arrive * v, t: rnd(0, 6), live: true, from: o.from, y: o.y ?? k.cy ?? 0 };
     e.im = this.add.image(e.x, -e.y, tex).setDepth(k.get ? 15 : 13); e.im.setOrigin(.5, k.oy ?? .5).setScale(kind.startsWith('spear') ? .72 : .5); if (kind.startsWith('spear')) e.im.setFlipX(true).setTint(0xe0b0ff);
     if (kind === 'tequila') { e.halo = this.add.image(e.x, 0, 'glow').setTint(0xffb02e).setBlendMode('ADD').setScale(1.9).setDepth(14); e.ring = this.add.image(e.x, 0, 'ring').setTint(0xffe27a).setBlendMode('ADD').setScale(.34).setDepth(14); e.im.setScale(.58); }
     else if (k.get) e.halo = this.add.image(e.x, 0, 'glow').setTint(kind === 'wine' ? 0xff5c8a : 0xffb060).setBlendMode('ADD').setScale(.8).setAlpha(.6).setDepth(14);
