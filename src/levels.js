@@ -42,3 +42,13 @@ export const ABIL = [
   { need: 66, name: 'Fox Speed', short: 'SPEED', shout: 'FOX SPEED!' },
   { need: 100, name: 'Nine Tails Awakening', short: 'AWAKEN', shout: 'NINE TAILS AWAKENING!' },
 ];
+
+// Il duello finale: Danilo l'egoista
+export const DUEL_ABIL = [
+  { need: 33, name: 'Super Rutto', short: 'RUTTO', shout: 'SUPER RUTTO A ULTRASUONI!' },
+  { need: 66, name: 'Mega Rutto', short: 'MEGA', shout: 'MEGA RUTTO SUPERSONICO!' },
+  { need: 100, name: 'Nani Mariachi', short: 'NANI', shout: '¡ARRIBA I NANI MARIACHI!' },
+];
+export const HURT_D = ['CUCCHIAINATO!', 'AHIA!', 'PURE IL SERVIZIO BUONO?!', 'TIRCHIATA!', 'IN FACCIA!', 'SENZA CHIEDERE!'];
+export const DEATH_D = ['Danilo ha vinto. E non ha offerto neanche stavolta.', 'Steso da un cucchiaino. Succede ai migliori.', 'Il conto, naturalmente, lo paga Matteo.', 'Ipnotizzato da un balletto. Che fine.'];
+export const TAUNT_D = ['È MIA! Tutto mio!', 'Offrire? Non conosco questa parola.', 'Il conto? L’ho lasciato a te.', 'Questo bicchiere è mio. Anzi, TIENI!', 'Io ho preso solo un’acqua!', 'Dividere? Al massimo ti divido in due!'];

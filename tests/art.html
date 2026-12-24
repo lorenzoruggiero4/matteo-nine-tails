@@ -1,0 +1,9 @@
+<body style="margin:0;background:#54609a"><canvas id=a width=1700 height=1500></canvas><script type=module>
+import {drawBody,ANIMS,drawHead} from '../src/matteo-art.js';import {drawDanilo,DANIMS,drawDaniloHead,bakeDuel} from '../src/danilo-art.js';import {buildWorld} from '../src/worlds.js';import {bakeFx} from '../src/art.js';
+await document.fonts.ready;const c=a.getContext('2d');const t={};const sc={anims:{create(){},remove(){}},textures:{exists:k=>k in t,remove:k=>delete t[k],get:k=>({getSourceImage:()=>t[k]}),addCanvas:(k,q)=>(t[k]=q,{add(){}})}};bakeFx(sc);bakeDuel(sc);buildWorld(sc,3);
+c.drawImage(t.w_sky,0,0,1700,440);for(const k of['far','mid','near'])c.drawImage(t['w_'+k],0,-40,1500,469);c.drawImage(t.w_ground,0,425,1024,800);c.fillStyle='#54609a';c.fillRect(0,560,1700,1000);
+let x=0;for(const k of ['guard','jump','slide','cast','hurt','power']){c.save();c.translate(90+x*150,750);drawBody(c,ANIMS[k].f[1],3);c.restore();x++}
+x=0;for(const [k,i] of [['idle',0],['throw',0],['throw',2],['dance',1],['dance',5],['hurt',0],['ko',0]]){c.save();c.translate(90+x*160,960);drawDanilo(c,DANIMS[k].f[i]);c.restore();x++}
+c.save();c.translate(1080,700);c.scale(2.2,2.2);drawHead(c,3,'smirk',0);c.restore();['stare','shout','wink'].forEach((e,i)=>{c.save();c.translate(1300+i*150,690);c.scale(1.9,1.9);drawDaniloHead(c,e,0);c.restore()});
+x=10;for(const k in t)if(/^(nano|maraca|glass|spoon|plate|chair|slipper|phone|burp|note|tailFesta)/.test(k)){const q=t[k],y=x>1500?1300:1010;c.drawImage(q,x%1600,x>1599?1260:1010,q.width*.62,q.height*.62);x+=q.width*.62+8}
+</script>

@@ -1,10 +1,10 @@
 // Disegna Matteo in vettoriale su canvas e produce lo sprite sheet all'avvio.
-import { lookFor } from './look.js?v=3';
+import { lookFor } from './look.js?v=4';
 
-const INK = '#1a0f1f';
+export const INK = '#1a0f1f';
 const TAU = Math.PI * 2;
 
-function path(c, pts, close = true) {
+export function path(c, pts, close = true) {
   // pts: [x,y] = retta, [cx,cy,x,y] = quadratica, 6 valori = bezier
   c.beginPath();
   pts.forEach((p, i) => {
@@ -15,17 +15,17 @@ function path(c, pts, close = true) {
   });
   if (close) c.closePath();
 }
-function shape(c, pts, fill, ink = 3) {
+export function shape(c, pts, fill, ink = 3) {
   path(c, pts);
   c.lineJoin = 'round';
   if (ink) { c.strokeStyle = INK; c.lineWidth = ink * 2; c.stroke(); }
   c.fillStyle = fill; c.fill();
 }
-function clipped(c, pts, fn) { c.save(); path(c, pts); c.clip(); fn(); c.restore(); }
-function dot(c, x, y, rx, ry, fill, rot = 0) {
+export function clipped(c, pts, fn) { c.save(); path(c, pts); c.clip(); fn(); c.restore(); }
+export function dot(c, x, y, rx, ry, fill, rot = 0) {
   c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, TAU); c.fillStyle = fill; c.fill();
 }
-function line(c, pts, w, col, cap = 'round') {
+export function line(c, pts, w, col, cap = 'round') {
   path(c, pts, false); c.lineCap = cap; c.lineJoin = 'round'; c.lineWidth = w; c.strokeStyle = col; c.stroke();
 }
 
@@ -35,6 +35,10 @@ export function drawHead(c, form = 0, expr = 'focus', t = 0) {
   const L = lookFor(form), sway = Math.sin(t * TAU) * 2.4;
   // cordino degli occhiali, dietro
   line(c, [[-22, -1], [-40 - sway, 14, -30 - sway, 34], [-24, 46, -12, 40]], 2.4, L.glasses);
+  if (L.festa) { // cappuccio peloso, dietro
+    const f = [[4, -50], [-14, -56, -26, -48], [-34, -46, -44 + sway, -42], [-40, -30, -46, -20], [-44, -8, -50 + sway, 4], [-42, 8, -42, 16], [-40, 26, -40 + sway, 38], [-26, 34, -16, 30], [6, 0]];
+    shape(c, f, L.furShade);
+  }
   if (L.mane) {
     // la chioma leggendaria (solo forma definitiva)
     const m = [[6, -44], [-14, -58, -34 + sway, -66], [-34, -52, -40, -46], [-54, -46, -68 + sway, -42], [-56, -30, -54, -22], [-68, -14, -78 + sway, -4], [-62, -2, -56, 4], [-66, 18, -72 + sway, 32], [-56, 28, -48, 28], [-48, 42, -46 + sway, 58], [-28, 44, -14, 20], [6, -10]];
@@ -76,6 +80,11 @@ export function drawHead(c, form = 0, expr = 'focus', t = 0) {
   }
   line(c, [[-9.5, -9], [0, -11.5, 11, -9.8]], 4.6, L.glasses); line(c, [[16.5, -9.8], [23, -11.5, 30.5, -9]], 4.4, L.glasses);
   line(c, [[10.5, -4], [13.5, -7, 17, -4]], 3, L.glasses); line(c, [[-9, -6], [-22, -4]], 3.4, L.glasses);
+  if (L.festa) { // il Guastanatale: cresta di pelo e corna addobbate; il viso resta quello di Matteo
+    for (const [x, d] of [[-20, -1], [20, 1]]) { c.save(); c.translate(x, -38); c.scale(d, 1); shape(c, [[-9, 6], [-4, -18, 14, -24], [30, -30, 26, -48], [44, -34, 34, -14], [26, 4, 9, 8]], '#fff0d0', 2.8); for (const q of [[[2, -6], [11, -1]], [[12, -20], [20, -8]], [[25, -26], [34, -20]]]) line(c, q, 2.2, '#c9a878'); [[4, -13, '#ffd23e'], [19, -15, '#4ae0e8'], [30, -31, '#ff5a4a']].forEach(([a, b, k]) => { dot(c, a, b, 5, 5, INK); dot(c, a, b, 3.4, 3.4, k); }); c.restore(); }
+    const f = [[-15, 24], [-22, 26, -30, 22], [-30, 10, -37 + sway * .4, 4], [-32, -8, -36, -20], [-34, -34, -28, -42], [-20, -50, -20 + sway * .4, -58], [-12, -54, -7, -53], [-2, -62, 4 + sway * .5, -72], [8, -60, 12, -53], [18, -54, 26 + sway * .4, -58], [26, -48, 31, -42], [40, -32, 35, -14], [31, -16, 29, -23], [25, -17, 21, -16], [18, -23, 14, -26], [9, -20, 5, -18], [1, -24, -3, -27], [-7, -18, -13, -14], [-13, -6, -18, 0], [-14, 8, -19, 13], [-15, 18, -15, 24]];
+    shape(c, f, L.fur); clipped(c, f, () => { for (const q of [[[-30, -4], [-26, -20]], [[-26, 14], [-28, 2]], [[-24, -28], [-18, -46]], [[-2, -30], [3, -60]], [[20, -28], [24, -46]]]) line(c, q, 4, L.furLight); });
+  }
   if (L.mane) {
     const f = [[-22, 8], [-36, -14, -32, -34], [-34, -50, -44 + sway, -58], [-28, -58, -20, -54], [-18, -72, -22 + sway, -88], [-4, -76, 0, -62], [10, -78, 24 + sway, -86], [20, -70, 20, -60], [34, -66, 48 + sway, -62], [36, -54, 34, -44], [44, -36, 46 + sway, -22], [36, -28, 30, -28], [30, -20, 25, -13], [22, -22, 16, -29], [14, -20, 7, -14], [5, -24, -2, -29], [-6, -20, -13, -14], [-15, 0, -17, 10]];
     shape(c, f, L.maneCol);
@@ -83,14 +92,14 @@ export function drawHead(c, form = 0, expr = 'focus', t = 0) {
   }
 }
 
-function drawEyes(c, L, form, expr) {
+export function drawEyes(c, L, form, expr) {
   const near = { x: 1, w: 6.4 }, far = { x: 23, w: 5 };
   for (const e of [near, far]) {
     const { x, w } = e, y = -1.5;
     if (expr === 'hurt') line(c, e === near ? [[x - 5, y - 5], [x + 5, y], [x - 5, y + 5]] : [[x + 4, y - 5], [x - 4, y], [x + 4, y + 5]], 2.8, INK);
     else if (expr === 'happy' || (expr === 'wink' && e === near)) line(c, [[x - w, y + 3], [x, y - 6, x + w, y + 3]], 3.2, INK);
     else {
-      const h = expr === 'shout' ? 7.6 : expr === 'smirk' ? 5.4 : 6.6;
+      const h = expr === 'stare' ? 8.4 : expr === 'shout' ? 7.6 : expr === 'smirk' ? 5.4 : 6.6;
       const eye = [[x - w, y], [x - w * .5, y - h, x + w * .5, y - h * .9], [x + w * 1.1, y - 2, x + w * .7, y + h * .7], [x - w * .5, y + h * .9, x - w, y]];
       if (L.glow) { c.save(); c.shadowColor = L.glow; c.shadowBlur = form === 2 ? 30 : 14; }
       shape(c, eye, form === 2 ? '#fffbe0' : '#fff', 0);
@@ -103,12 +112,12 @@ function drawEyes(c, L, form, expr) {
       line(c, [[x - w - .5, y], [x - w * .5, y - h - 1, x + w * .6, y - h], [x + w, y - 4, x + w, y - 2]], 2.4, INK);
     }
   }
-  const up = expr === 'shout' ? -2 : expr === 'happy' || expr === 'hurt' ? -4 : 0, a = expr === 'hurt' ? -5 : expr === 'happy' ? -1 : 3;
+  const up = expr === 'stare' ? -3 : expr === 'shout' ? -2 : expr === 'happy' || expr === 'hurt' ? -4 : 0, a = expr === 'hurt' ? -5 : expr === 'happy' ? -1 : 3;
   line(c, [[-10, -15.5 + up - a * .3], [0, -19 + up, 10, -14 + up + a * .5]], 4.4, L.brow);
   line(c, [[17, -14 + up + a * .5], [23, -18 + up, 29.5, -15 + up - a * .3]], 3.9, L.brow);
 }
 
-function drawMouth(c, expr) {
+export function drawMouth(c, expr) {
   if (expr === 'shout' || expr === 'hurt') {
     const m = expr === 'shout' ? [[3, 17], [12, 15, 23, 16.5], [22, 28, 13, 28.5], [5, 28, 3, 17]] : [[5, 21], [9, 17, 13, 19.5], [17, 17, 21, 20], [19, 26, 13, 25.5], [7, 27, 5, 21]];
     shape(c, m, '#7a1522', 1.3);
@@ -120,8 +129,8 @@ function drawMouth(c, expr) {
 }
 
 // ---------------------------------------------------------------- corpo
-const fk = (x, y, a, l) => [x + Math.sin(a) * l, y + Math.cos(a) * l];
-function limb(c, p, w, col, hi) {
+export const fk = (x, y, a, l) => [x + Math.sin(a) * l, y + Math.cos(a) * l];
+export function limb(c, p, w, col, hi) {
   line(c, p, w + 6, INK); line(c, p, w, col);
   if (hi) { c.save(); c.translate(w * .16, -w * .1); line(c, p, w * .34, hi); c.restore(); }
 }
@@ -134,12 +143,12 @@ function shoe(c, x, y, a, L) {
 }
 function leg(c, hx, hy, [a, b], L, dark) {
   const k = fk(hx, hy, a, 27), f = fk(...k, a - b, 31), kn = fk(...k, a - b, 1);
-  limb(c, [k, f], 10.5, dark ? L.skinShade : L.skin);
+  limb(c, [k, f], 10.5, dark ? L.bodyShade || L.skinShade : L.body || L.skin);
   if (!dark) { const q = fk(...k, a - b, 15); line(c, [[q[0] - 2, q[1]], [q[0] + 1, q[1] + 2]], 1.2, '#8a5a48'); }
   shoe(c, f[0], f[1], (a - b) * .75, L);
   // jeans chiari sopra al ginocchio, strappati
   limb(c, [[hx, hy], k, kn], 19.5, dark ? L.denimShade : L.denim);
-  if (!dark) {
+  if (!dark && !L.body) {
     const m = fk(hx, hy, a, 15), n = [Math.cos(a), -Math.sin(a)];
     for (const [d, w] of [[-3, 6], [0, 7.5], [3, 6]]) { const o = fk(...m, a, d); line(c, [[o[0] - n[0] * w * .3, o[1] - n[1] * w * .3], [o[0] + n[0] * w, o[1] + n[1] * w]], 1.5, d ? '#fff' : '#3d5c7d'); }
     const n2 = [Math.cos(a - b), -Math.sin(a - b)], e = fk(...k, a - b, 9);
@@ -148,9 +157,9 @@ function leg(c, hx, hy, [a, b], L, dark) {
 }
 function arm(c, sx, sy, [a, b], L, dark, bottle) {
   const e = fk(sx, sy, a, 20), h = fk(...e, a + b, 22), m = fk(...e, a + b, 5), w1 = fk(...e, a + b, 14), n = a + b;
-  limb(c, [e, h], 10.5, dark ? L.skinShade : L.skin);
+  limb(c, [e, h], 10.5, dark ? L.bodyShade || L.skinShade : L.body || L.skin);
   if (bottle) { c.save(); c.translate(...h); c.rotate(-n + Math.PI / 2 + .1); miniTequila(c); c.restore(); }
-  dot(c, h[0], h[1], 9.6, 9.6, INK); dot(c, h[0], h[1], 7, 7, dark ? L.skinShade : L.skin);
+  dot(c, h[0], h[1], 9.6, 9.6, INK); dot(c, h[0], h[1], 7, 7, dark ? L.bodyShade || L.skinShade : L.body || L.skin);
   c.save(); c.translate(...w1); c.rotate(-n);
   if (dark) { c.fillStyle = '#c23a2a'; c.fillRect(-6, 0, 12, 2.6); }
   else { c.fillStyle = INK; c.fillRect(-7.5, -2.5, 15, 6); c.beginPath(); c.roundRect(-4.5, -4, 10, 9, 2.5); c.fill(); c.fillStyle = '#5fd0ff'; c.fillRect(-1.5, -1.6, 4.6, 4); }
@@ -187,9 +196,9 @@ export function drawBody(c, pose, form = 0) {
   leg(c, 4, 1, p.lF, L, false);
   c.save(); c.rotate(p.lean);
   const torso = [[-13, 6], [-19, -20, -17, -40], [-6, -48, 10, -46], [23, -40, 22, -25], [18, -10, 16, 6]];
-  shape(c, torso, L.skin);
+  shape(c, torso, L.body || L.skin);
   clipped(c, torso, () => {
-    c.fillStyle = L.skinShade; c.globalAlpha = .6; path(c, [[-20, -48], [4, -30, 3, 8], [-24, 8]]); c.fill(); c.globalAlpha = 1;
+    c.fillStyle = L.bodyShade || L.skinShade; c.globalAlpha = .6; path(c, [[-20, -48], [4, -30, 3, 8], [-24, 8]]); c.fill(); c.globalAlpha = 1;
     line(c, [[4, -25], [11, -20, 20, -25]], 1.6, '#b0705a');                                              // pettorali
     c.globalAlpha = .6; for (const [x, y] of [[6, -29], [10, -31], [14, -29], [9, -26], [12, -19], [11, -15], [12, -11], [15, -26], [17, -30]]) line(c, [[x, y], [x + 1.6, y + 2.4]], 1.1, '#5a3a30'); c.globalAlpha = 1;
     // boxer, jeans, cintura
@@ -226,6 +235,7 @@ export const ANIMS = {
   idle: { fps: 7, f: seq(6, (i, n) => { const t = i / n, b = S(t * TAU) * 1.6; return { t, fly: .12, bottle: true, hip: -54, hy: b, aF: [.45 + b * .03, 1.0], aB: [-.35, .4], lF: [.16, .06], lB: [-.2, .06], expr: 'smirk' }; }) },
   run: { fps: 22, f: seq(12, (i, n) => run(i, n)) },
   dash: { fps: 30, f: seq(8, (i, n) => run(i, n, { fly: 1.15, lean: .62, head: -.28, hip: -48, hx: 6, aF: [-1.5, -.12 + S(i) * .05], aB: [-1.75, -.1], expr: 'shout' })) },
+  guard: { fps: 9, f: seq(6, (i, n) => { const q = S(i / n * TAU); return { t: i / n, fly: .45, hip: -50 - q * 2, lean: .1, hy: q, aF: [.75 + q * .06, 1.5], aB: [.35 - q * .06, 1.7], lF: [.55, .55], lB: [-.6, .1], expr: 'smirk' }; }) },
   jump: { fps: 12, loop: false, f: [
     { t: .2, hip: -62, lean: .1, aF: [1.35, .75], aB: [-1.3, .7], lF: [1.0, 1.5], lB: [-.45, .4], expr: 'shout' },
     { t: .45, hip: -62, lean: .1, aF: [1.5, .6], aB: [-1.6, .6], lF: [1.25, 1.8], lB: [-.6, .7], expr: 'smirk' }] },
@@ -240,21 +250,24 @@ export const ANIMS = {
 };
 const S0 = { w: 236, h: 250, ox: 122, oy: 216, s: 1.75 };
 // La forma definitiva ha pochissime pose ma una chioma enorme: riquadro più grande
-export const FRAMES = [S0, S0, { w: 250, h: 300, ox: 140, oy: 266, s: 2.4 }];
-const ONLY = [null, ['dash', 'jump', 'fall', 'flip', 'slide', 'cast'], ['power', 'float']];
+export const FRAMES = [S0, S0, { w: 250, h: 300, ox: 140, oy: 266, s: 2.4 }, { w: 236, h: 276, ox: 122, oy: 242, s: 1.75 }];
+const ONLY = [null, ['dash', 'jump', 'fall', 'flip', 'slide', 'cast'], ['power', 'float'], ['guard', 'jump', 'fall', 'flip', 'slide', 'cast', 'hurt', 'power', 'float']];
 
 export function bakeMatteo(scene, form) {
-  const key = 'matteo' + form, { w, h, ox, oy, s } = FRAMES[form], all = [], names = ONLY[form] || Object.keys(ANIMS);
-  for (const k of names) ANIMS[k].f.forEach((p, i) => all.push([k, i, p]));
+  bakeSheet(scene, 'matteo' + form, form, FRAMES[form], ANIMS, ONLY[form] || Object.keys(ANIMS), (c, p) => drawBody(c, p, form), ['#fff3dc', '#ff9a2e', '#ffd65a', '#fff3dc'][form]);
+}
+// Prepara uno sprite sheet a partire da una funzione di disegno e dalle sue pose
+export function bakeSheet(scene, key, suffix, { w, h, ox, oy, s }, anims, names, draw, rim) {
+  const all = [];
+  for (const k of names) anims[k].f.forEach((p, i) => all.push([k, i, p]));
   const cols = 8, rows = Math.ceil(all.length / cols), fw = Math.round(w * s), fh = Math.round(h * s);
   const cv = document.createElement('canvas'); cv.width = cols * fw; cv.height = rows * fh;
   const c = cv.getContext('2d');
   const tmp = document.createElement('canvas'); tmp.width = fw; tmp.height = fh; const tc = tmp.getContext('2d');
-  const rim = form === 2 ? '#ffd65a' : form === 1 ? '#ff9a2e' : '#fff3dc';
   // sagoma chiara attorno: resta leggibile su qualunque sfondo
   const sil = document.createElement('canvas'); sil.width = fw; sil.height = fh; const sc = sil.getContext('2d');
   all.forEach(([, , p], n) => {
-    tc.setTransform(1, 0, 0, 1, 0, 0); tc.clearRect(0, 0, fw, fh); tc.setTransform(s, 0, 0, s, ox * s, oy * s); drawBody(tc, p, form);
+    tc.setTransform(1, 0, 0, 1, 0, 0); tc.clearRect(0, 0, fw, fh); tc.setTransform(s, 0, 0, s, ox * s, oy * s); draw(tc, p);
     sc.globalCompositeOperation = 'source-over'; sc.clearRect(0, 0, fw, fh); sc.drawImage(tmp, 0, 0);
     sc.globalCompositeOperation = 'source-in'; sc.fillStyle = rim; sc.fillRect(0, 0, fw, fh);
     const x = (n % cols) * fw, y = Math.floor(n / cols) * fh, r = 2.1 * s;
@@ -265,8 +278,8 @@ export function bakeMatteo(scene, form) {
   const tex = scene.textures.addCanvas(key, cv);
   let n = 0;
   for (const k of names) {
-    const fr = ANIMS[k].f.map((_, i) => { const x = (n % cols) * fw, y = Math.floor(n / cols) * fh, id = k + i; tex.add(id, 0, x, y, fw, fh); n++; return { key, frame: id }; });
-    scene.anims.remove(k + form); scene.anims.create({ key: k + form, frames: fr, frameRate: ANIMS[k].fps, repeat: ANIMS[k].loop === false ? 0 : -1 });
+    const fr = anims[k].f.map((_, i) => { const x = (n % cols) * fw, y = Math.floor(n / cols) * fh, id = k + i; tex.add(id, 0, x, y, fw, fh); n++; return { key, frame: id }; });
+    scene.anims.remove(k + suffix); scene.anims.create({ key: k + suffix, frames: fr, frameRate: anims[k].fps, repeat: anims[k].loop === false ? 0 : -1 });
   }
 }
 

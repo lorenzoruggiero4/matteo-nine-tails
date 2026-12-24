@@ -1,4 +1,4 @@
-import { Game } from './game.js?v=3';
+import { Game } from './game.js?v=4';
 // Unità logiche: il gioco ragiona su una "finestra" alta 720 (orizzontale) o larga 780 (verticale).
 let quality = 1;
 export const setQuality = () => { if (quality <= .55) return false; quality -= .15; return true; };

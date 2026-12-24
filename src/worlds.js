@@ -1,5 +1,5 @@
 // Le tre ambientazioni: strati di parallasse dipinti via codice, ripetibili in orizzontale.
-import { make, P, grad, TAU, INK } from './art.js?v=3';
+import { make, P, grad, TAU, INK } from './art.js?v=4';
 
 export const LW = 2048, LH = 640;        // dimensioni di uno strato
 const rng = (s) => () => ((s = Math.imul(s ^ (s >>> 15), 1 | s) + 0x6d2b79f5 | 0), ((s ^ (s >>> 14)) >>> 0) / 4294967296);
@@ -11,6 +11,7 @@ export const WORLDS = [
   { sky: ['#1d2066', '#6a3594', '#e8567a', '#ff9a5e', '#ffe0a0'], orb: 0xfff0b8, orbHalo: 0xffb45a, cloud: ['#ffd6b8', '#ff9a8c', '#b9568f'], haze: '255,150,110', particle: 'petal', pTint: [0xffb7d0, 0xffd9e4, 0xff8fb3] },
   { sky: ['#070b2e', '#142a63', '#2c5f8f', '#5fa3a0', '#ffd9a0'], orb: 0xf6fbff, orbHalo: 0x8fd6ff, cloud: ['#a7d0de', '#5c8fb4', '#2a4f86'], haze: '70,140,160', particle: 'leaf', pTint: [0xff5a2e, 0xffa02e, 0xd8301f] },
   { sky: ['#07030f', '#200a34', '#5a0f3f', '#b3203a', '#ff6a3a'], orb: 0xff5a48, orbHalo: 0xff2a3a, cloud: ['#8a2348', '#4a1440', '#1f0a2b'], haze: '150,20,60', particle: 'flame', pTint: [0x58f0ff, 0x8a6bff, 0x58f0ff] },
+  { sky: ['#060a2a', '#152660', '#2f4f96', '#7f8fc8', '#ffd9c0'], orb: 0xfffbe6, orbHalo: 0xbcd4ff, cloud: ['#c9d6f2', '#8398cf', '#41579c'], haze: '120,140,210', particle: 'dot', pTint: [0xffffff, 0xe4efff, 0xffffff] },
 ];
 
 function ridge(c, r, y, amp, col, step = 60) {
@@ -97,8 +98,19 @@ export function buildWorld(scene, n) {
         for (const x of [520, 1280]) wrap(c, x, 240, () => { torii(c, 640, 1.6, '#7c1630', '#ff4a5a', '#140618'); P(c, 'M-120 412 Q0 452 120 412', null, 9, '#d8c8a8'); for (const k of [-60, 0, 60]) P(c, `M${k} 428 l-12 16 l12 14 l-12 16 h14 l12 -16 l-12 -14 l10 -16Z`, '#fff4dc'); });
         for (const x of [60, 730, 1080, 1470, 1880]) wrap(c, x, 90, () => stoneLantern(c, 640, .95, '#33244c', '#6a559c', '#58f0ff')); },
       ground: ['#5a4078', '#3d2a5c', '#24163c', '#190e2c', '#08040f', '#58f0ff'] },
+    { far: (c) => { // Cassino sotto la neve, con l'abbazia in cima al monte
+        ridge(c, r, 420, 90, '#5f78b8', 120); wrap(c, 1250, 640, () => { P(c, `M-600 ${LH} Q-300 430 -170 216 H170 Q330 430 620 ${LH}Z`, '#4a619f'); P(c, 'M-170 216 H170 L206 262 L150 246 L96 290 L40 244 L-20 284 L-80 242 L-140 282 L-200 256Z', '#e8efff');
+          R(c, -168, 150, 336, 68, '#f0dcc0'); R(c, 40, 150, 128, 68, 'rgba(60,40,110,.25)'); for (let i = 0; i < 15; i++) for (const y of [164, 188]) R(c, -156 + i * 22, y, 8, 13, '#ffcf5a'); for (const x of [-168, 118]) { R(c, x, 128, 50, 90, '#f6e6cc'); R(c, x - 4, 122, 58, 9, '#fff'); } R(c, -24, 96, 48, 60, '#f6e6cc'); P(c, 'M-30 98 L0 66 L30 98Z', '#fff'); R(c, -7, 106, 14, 20, '#ffcf5a'); R(c, -172, 143, 344, 9, '#fff'); });
+        ridge(c, r, 540, 70, '#3f538f'); haze(c, W.haze, .6); },
+      mid: (c) => { const col = ['#8f4a5e', '#b0785a', '#5a5f9a', '#9a5a7a', '#6a7a9a']; for (let i = 0; i < 12; i++) { const x = 85 + i * 171, w = 150, h = 150 + r() * 110; wrap(c, x, 120, () => { R(c, -w / 2, LH - h, w, h, col[i % 5]); R(c, w * .2, LH - h, w * .3, h, 'rgba(20,10,50,.25)'); P(c, `M${-w / 2 - 10} ${LH - h} L0 ${LH - h - 46} L${w / 2 + 10} ${LH - h}Z`, '#eef3ff'); for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) R(c, -52 + a * 40, LH - h + 22 + b * 48, 22, 30, r() < .7 ? '#ffd98a' : '#2a2f5a'); }); }
+        haze(c, W.haze, .35); },
+      near: (c) => { const L = ['#ff4a4a', '#ffd23e', '#4ae08a', '#5ab8ff'];
+        for (const [x, s] of [[210, 1.25], [900, 1.5], [1620, 1.3]]) wrap(c, x, 200, () => { c.save(); c.translate(0, LH); c.scale(s, s); R(c, -10, -34, 20, 34, '#5a3426'); for (let k = 0; k < 4; k++) { const w = 100 - k * 20, y = -26 - k * 52; P(c, `M${-w} ${y} Q0 ${y + 18} ${w} ${y} L${w * .3} ${y - 74} H${-w * .3}Z`, k % 2 ? '#1f7a4a' : '#186a44'); P(c, `M${-w} ${y} Q${-w * .5} ${y + 13} 0 ${y + 9} Q${-w * .4} ${y - 6} ${-w * .72} ${y - 24}Z`, '#eaf3ff'); for (let q = -2; q <= 2; q++) O(c, q * w * .32, y - 14 + Math.abs(q) * -4, 5, L[(q + k + 8) % 4]); } P(c, 'M0 -286 l8 20 l21 1 l-17 13 l6 21 l-18 -12 l-18 12 l6 -21 l-17 -13 l21 -1Z', '#ffd23e', 3); c.restore(); });
+        for (const x of [545, 1260, 1930]) wrap(c, x, 180, () => { R(c, -100, 520, 200, 120, '#7a4030'); R(c, -92, 540, 184, 52, '#ffd890'); for (const q of [-66, -22, 22, 66]) { R(c, q - 9, 562, 18, 30, ['#c23a4a', '#3a8a5a', '#d88a2e'][Math.abs(q) % 3]); } R(c, -104, 590, 208, 12, '#a85a3a'); for (let q = 0; q < 7; q++) P(c, `M${-119 + q * 34} 488 H${-85 + q * 34} V522 Q${-102 + q * 34} 540 ${-119 + q * 34} 522Z`, q % 2 ? '#fff' : '#d8202c'); P(c, 'M-126 490 Q-60 468 0 474 Q70 466 126 490Z', '#f2f6ff'); });
+        for (let i = 0; i < 4; i++) { P(c, `M${i * 512} 330 Q${i * 512 + 256} 430 ${i * 512 + 512} 330`, null, 3, '#1a1c44'); for (let q = 1; q < 12; q++) { const t = q / 12, y = 330 + 200 * t * (1 - t); O(c, i * 512 + t * 512, y + 9, 13, 'rgba(255,240,190,.18)'); O(c, i * 512 + t * 512, y + 9, 6.500, L[(q + i) % 4]); } } },
+      ground: ['#f4f8ff', '#c6d4f2', '#5a6aa8', '#3b4884', '#141a40', '#ffffff'] },
   ][n];
-  for (const k of ['far', 'mid', 'near']) make(scene, 'w_' + k, LW, LH, S, (c) => { T[k](c); if (k === 'near') haze(c, ['120,40,90', '16,50,80', '40,6,40'][n], .42, .2); });
+  for (const k of ['far', 'mid', 'near']) make(scene, 'w_' + k, LW, LH, S, (c) => { T[k](c); if (k === 'near') haze(c, ['120,40,90', '16,50,80', '40,6,40', '30,40,100'][n], .42, .2); });
   const [g0, g1, g2, g3, g4, edge] = T.ground;
   make(scene, 'w_ground', 1024, 800, 1.25, (c) => {
     const q = rng(9 + n); R(c, 0, 0, 1024, 800, grad(c, 0, 0, 0, 800, [0, g2], [.12, g3], [.5, g4], [1, g4]));
@@ -107,6 +119,6 @@ export function buildWorld(scene, n) {
     for (let row = 0; row < 9; row++) { const y = 50 + row * 50, off = row % 2 ? 48 : 0; c.globalAlpha = Math.max(.06, .75 - row * .09); for (let i = -1; i < 11; i++) { const x = i * 102.4 + off, w = 96; c.beginPath(); c.roundRect(x, y, w, 45, 9); c.fillStyle = q() < .5 ? g2 : g3; c.fill(); c.fillStyle = 'rgba(255,255,255,.14)'; c.fillRect(x + 7, y + 3, w - 16, 3); if (n === 2 && q() < .22) { c.globalAlpha *= 1; P(c, `M${x + 20} ${y + 6} l14 14 l-8 10 l18 14`, null, 2.6, '#58f0ff'); } } } c.globalAlpha = 1;
   });
   make(scene, 'w_fore', 1024, 150, .5, (c) => { // sagome sfocate in primo piano
-    c.filter = 'blur(3px)'; const q = rng(3 + n), col = ['#3a1536', '#071c30', '#0a0414'][n]; for (let i = 0; i < 60; i++) { const x = 60 + q() * 900, h = 40 + q() * 80 * Math.abs(Math.sin(x / 163)); P(c, `M${x - 9} 150 Q${x} ${150 - h * .6} ${x + (q() - .5) * 44} ${150 - h} Q${x + 8} ${150 - h * .5} ${x + 10} 150Z`, col); }
+    c.filter = 'blur(3px)'; const q = rng(3 + n), col = ['#3a1536', '#071c30', '#0a0414', '#dfe8ff'][n]; for (let i = 0; i < 60; i++) { const x = 60 + q() * 900, h = 40 + q() * 80 * Math.abs(Math.sin(x / 163)); P(c, `M${x - 9} 150 Q${x} ${150 - h * .6} ${x + (q() - .5) * 44} ${150 - h} Q${x + 8} ${150 - h * .5} ${x + 10} 150Z`, col); }
   });
 }

@@ -53,6 +53,7 @@ const SONGS = {
   l1: { bpm: 142, ch: ['Dm', 'Dm', 'Gm', 'Gm', 'Bb', 'C', 'A', 'A'], mel: [[69, 70, 74, _, 75, 74, 70, 69], [62, _, 69, 70, 69, _, _, _], [70, 74, 75, _, 79, 75, 74, 70], [67, _, 70, 74, 70, _, _, _], [77, _, 74, 70, 77, _, 81, 82], [79, _, 76, 72, 79, _, 84, _], [81, _, 82, 81, 77, 76, 73, 76], [69, _, _, _, 73, _, 76, _]] },
   l2: { bpm: 150, dark: true, ch: ['Dm', 'Eb', 'Dm', 'C', 'Gm', 'Eb', 'A', 'A'], mel: [[62, 62, 69, _, 68, 69, _, 62], [63, 63, 70, _, 69, 67, _, 63], [62, 62, 69, _, 74, 75, 74, 69], [67, _, 64, 60, 64, 67, _, _], [70, 70, 74, _, 79, _, 77, 74], [75, _, 74, 70, 67, _, 70, 75], [73, 76, 81, _, 79, 76, 73, 70], [69, _, _, 73, _, _, 76, _]] },
   boss: { bpm: 172, dark: true, hard: true, ch: ['Dm', 'Dm', 'Bb', 'C', 'Gm', 'Bb', 'A', 'A'], mel: [[74, 74, 77, 74, 81, _, 79, 77], [74, 74, 77, 79, 77, 74, 72, 69], [74, _, 77, 82, _, 81, 77, 74], [76, _, 79, 84, _, 82, 79, 76], [82, 81, 79, _, 74, _, 79, 82], [86, _, 82, 77, 82, _, 81, 79], [81, _, 85, 81, 88, _, 85, 81], [81, _, _, _, 85, 86, 88, _]] },
+  duel: { bpm: 164, hard: true, bells: true, ch: ['F', 'F', 'Bb', 'C', 'Dm', 'Bb', 'C', 'C'], mel: [[77, _, 81, 84, _, 82, 81, _], [77, 79, 81, _, 72, _, 77, _], [82, _, 86, 84, _, 82, 79, _], [79, 81, 82, _, 76, _, 72, _], [81, _, 86, _, 84, 81, 77, 81], [82, 81, 79, _, 86, _, 82, _], [84, _, 88, 86, 84, _, 82, 79], [84, _, _, _, 79, 81, 82, 83]] },
   final: { bpm: 126, ch: ['Bb', 'C', 'Am', 'Dm', 'Bb', 'C', 'D', 'D'], big: true, mel: [[82, _, _, 81, 77, _, 74, 77], [79, _, _, 76, 79, _, 84, _], [81, _, _, 79, 76, _, 72, 76], [77, _, 74, _, 69, _, 74, 77], [82, _, _, 81, 82, _, 86, _], [84, _, _, 83, 84, _, 88, _], [86, _, _, _, 90, _, 88, 86], [86, _, _, _, _, _, _, _]] },
 };
 function tick() {
@@ -69,6 +70,7 @@ function note(s, i, t, l) {
   if (s.hard ? i % 2 === 0 : [0, 3, 6, 8, 11, 14].includes(i)) bass(t, c[0] - (c[0] > 47 ? 12 : 0) + (i % 8 === 6 ? 12 : 0), l * 1.8, s.hard ? .36 : .3);
   if (s.hard) { if ([0, 3, 6, 8, 10, 13].includes(i)) taiko(t, i % 8 ? .55 : .85, i % 3 ? 120 : 92); } else if ([0, 6, 8].includes(i) || (s.dark && i === 11)) taiko(t, i ? .5 : .8);
   if (i === 4 || i === 12) snare(t, .28); if (bar % 4 === 3 && i > 11) { taiko(t, .45, 90 + (i - 11) * 25); }
+  if (s.bells && i % 2 === 0) hiss(t, .09, 'bandpass', 8800, 9, i % 4 ? .16 : .3, music);
   hat(t, i % 4 === 2 ? .1 : .045, i % 4 === 2 ? .09 : .03);
 }
 
@@ -96,5 +98,11 @@ const FX = {
   charge(t, d = 2) { tone('sawtooth', 60, 720, t, d, .16); hiss(t, d, 'bandpass', 250, 1, .4, sfx, 8000); },
   victory(t) { arpS(t, [62, 66, 69, 74, 78, 81, 86, 90, 93], .08, .24, 1, 'sawtooth'); tone('sine', 73, 73, t, 2, .6); hiss(t, 2, 'highpass', 5000, .5, .25, sfx); },
   over(t) { arpS(t, [69, 68, 65, 62, 57], .17, .22, .4); for (let i = 0; i < 6; i++) tone('sine', 220 + i * 30, 520, t + .9 + i * .09, .08, .16); },
+  burp(t, big) { const d = big ? 1.5 : .95, g = env(t, .02, .5, d, sfx), f = ac.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 7; f.frequency.setValueAtTime(320, t); f.frequency.linearRampToValueAtTime(950, t + d * .35); f.frequency.linearRampToValueAtTime(260, t + d); f.connect(g); const o = osc('sawtooth', 88, t, d, f, 52), l = ac.createOscillator(), lg = ac.createGain(); l.type = 'square'; l.frequency.setValueAtTime(34, t); l.frequency.linearRampToValueAtTime(19, t + d); lg.gain.value = 420; l.connect(lg); lg.connect(o.detune); l.start(t); l.stop(t + d + .1); tone('sine', 2200, 7200, t, d * .8, .06); hiss(t, d, 'bandpass', 500, 2, .16, sfx, 220); },
+  charm(t) { for (let i = 0; i < 10; i++) tone('sine', hz([69, 72, 76, 79, 81][i % 5] + (i > 4 ? 12 : 0)), hz([70, 73, 77, 80, 82][i % 5] + (i > 4 ? 12 : 0)), t + i * .11, .3, .15); },
+  mariachi(t) { [[74, 0], [74, .14], [74, .28], [78, .42], [81, .7], [78, .98], [81, 1.12], [86, 1.4]].forEach(([n, q]) => { for (const k of [0, 4]) tone('sawtooth', hz(n + k) * .98, hz(n + k), t + q, .24, .09); }); for (let i = 0; i < 14; i++) hiss(t + i * .13, .05, 'highpass', 5000, 1, .2, sfx); },
+  fire(t) { hiss(t, 1.3, 'lowpass', 3000, 1, .55, sfx, 500); },
+  throwIt(t) { hiss(t, .16, 'bandpass', 1100, 1.5, .3, sfx, 3200); },
+  bonk(t) { tone('triangle', 640, 130, t, .16, .4); hiss(t, .1, 'bandpass', 3200, 2, .3, sfx); },
   ui(t) { tone('triangle', 520, 780, t, .08, .22); },
 };

@@ -55,7 +55,7 @@ export function tequilaBottle(c, s = 1) { // origine al centro, ~46x100: squadra
 
 // Contorno bianco + bordo scuro: gli ostacoli devono staccare da qualunque fondale
 export const PAD = 20;
-function outline(scene, key) {
+export function outline(scene, key) {
   const src = scene.textures.get(key).getSourceImage(), w = src.width + PAD * 2, h = src.height + PAD * 2, mk = () => { const q = document.createElement('canvas'); q.width = w; q.height = h; return q; };
   const cv = mk(), c = cv.getContext('2d');
   for (const [r, col] of [[17, INK], [12, '#ffffff']]) { const t = mk(), x = t.getContext('2d'); for (let a = 0; a < 28; a++) x.drawImage(src, PAD + Math.cos(a / 28 * TAU) * r, PAD + Math.sin(a / 28 * TAU) * r); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, w, h); c.drawImage(t, 0, 0); }
@@ -124,6 +124,7 @@ export function bakeFx(scene) {
   });
   tail('tailFox', '#3a1a8f', '#7a35e8', '#d35cff', '#fff0ff');
   tail('tailGold', '#ff5a12', '#ff9a1f', '#ffd84a', '#fffbe0');
+  tail('tailFesta', '#7a1f6a', '#e255aa', '#ffb03a', '#fff3c0');
   tail('tailEmber', '#d8321a', '#ff6a1f', '#ffb03a', '#fff0b0');
   make(scene, 'warn', 90, 90, 2, (c) => { P(c, 'M45 8 L84 78 H6Z', '#ffd23e', 8); c.fillStyle = INK; c.beginPath(); c.roundRect(40, 30, 10, 26, 4); c.fill(); ell(c, 45, 66, 5.4, 5.4, INK); });
 }

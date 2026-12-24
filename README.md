@@ -3,7 +3,7 @@
 **[Gioca subito](https://lorenzoruggiero4.github.io/matteo-nine-tails/)**
 
 Un arcade 2D a scorrimento, gratuito, da giocare nel browser su PC e smartphone.
-**L'acqua è veleno. La tequila è potere.** Tre livelli, tre poteri, una Volpe a Nove Code.
+**L'acqua è veleno. La tequila è potere.** Tre livelli, tre poteri, una Volpe a Nove Code e, alla fine, il duello con Danilo l'egoista.
 
 Progetto personale e ironico tra amici. Le bevande sono oggetti magici da cartone animato: nella vita vera bevete responsabilmente (e sì, anche acqua).
 
@@ -19,6 +19,8 @@ Progetto personale e ironico tra amici. Le bevande sono oggetti magici da carton
 **Poteri.** Ogni tequila riempie un terzo del cerchio; il pulsante usa il potere più forte disponibile.
 33% *Tequila Blast* (un'onda che trasforma l'acqua in vino, 1 coda) · 66% *Fox Speed* (invulnerabile, 2 code) · 100% *Nine Tails Awakening* (trasformazione, colpi automatici, 3-4 code).
 Vino = punti e combo, whisky = una vita, nove tequile = i nove simboli del sigillo.
+
+**Duello finale.** Danilo lancia bicchieri, piatti, sedie (salta), cucchiaini, ciabatte e telefoni (scivola). Il suo *Balletto Incantatore* scambia salto e scivolata; un rutto spezza l'incantesimo. I poteri diventano: 33% *Super Rutto*, 66% *Mega Rutto*, 100% *Nani Mariachi*.
 
 ## Avviarlo in locale
 
@@ -39,6 +41,7 @@ Se vuoi che tutti ricevano subito la novità, prima del commit lancia `node test
 | Colori e tratti di Matteo | `src/look.js` (forme: `src/matteo-art.js`) |
 | Testi, battute, durata, difficoltà, ostacoli | `src/levels.js` |
 | Attacchi della Volpe | `src/boss.js` |
+| Duello con Danilo | `src/duel.js` (disegni: `src/danilo-art.js`) |
 | Regole, poteri, scene e finale | `src/game.js` |
 | Scenari | `src/worlds.js` |
 | Oggetti ed effetti | `src/art.js` |

@@ -1,8 +1,8 @@
 // La Volpe a Nove Code: nove entità da abbattere, tre fasi, attacchi annunciati.
-import { Tail } from './tail.js?v=3';
-import { audio } from './audio.js?v=3';
-import { ui } from './ui.js?v=3';
-import { TAUNT } from './levels.js?v=3';
+import { Tail } from './tail.js?v=4';
+import { audio } from './audio.js?v=4';
+import { ui } from './ui.js?v=4';
+import { TAUNT } from './levels.js?v=4';
 const pick = Phaser.Utils.Array.GetRandom, rnd = Phaser.Math.FloatBetween;
 
 export class Boss {

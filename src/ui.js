@@ -1,7 +1,7 @@
 // Interfaccia in HTML sopra il canvas: sempre nitida, responsive e accessibile.
-import { audio } from './audio.js?v=3';
-import { portrait } from './matteo-art.js?v=3';
-import { ABIL } from './levels.js?v=3';
+import { audio } from './audio.js?v=4';
+import { portrait } from './matteo-art.js?v=4';
+import { ABIL } from './levels.js?v=4';
 export const $ = (id) => document.getElementById(id);
 const show = (id, v = true) => { $(id).hidden = !v; };
 const again = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
@@ -10,14 +10,18 @@ const heart = '<svg viewBox="0 0 24 24"><path d="M12 20.5C4 15 2.5 11 2.5 8.2 2.
 $('hearts').innerHTML = `<span>${heart}</span>`.repeat(5);
 $('runes').innerHTML = [...'一二三四五六七八九'].map((r) => `<i>${r}</i>`).join('');
 
+let abil = ABIL;
 let hintT, lastE = -1, storySkip = null, cutT;
 export const ui = {
   show,
   screen(id) { for (const s of ['title', 'pause', 'over', 'end']) show(s, s === id); },
-  playing(v) { for (const s of ['hud', 'pad', 'bPause', 'progress']) show(s, v); },
+  playing(v) { show('foe', false); for (const s of ['hud', 'pad', 'bPause', 'progress']) show(s, v); },
   hearts(n, hit) { [...$('hearts').children].forEach((h, i) => { h.className = i < n ? '' : 'no'; if (hit && i === n) again(h, 'hit'); }); },
   runes(n) { [...$('runes').children].forEach((r, i) => r.classList.toggle('on', i < n)); },
   boss(v) { $('hud').classList.toggle('boss', v); show('progress', !v && !$('hud').hidden); },
+  duel(v, list) { abil = v ? list : ABIL; lastE = -1; $('hud').classList.toggle('duel', v); show('foe', v && !$('hud').hidden); if (v) show('progress', false); },
+  foe(p) { $('foeBar').style.width = Math.max(0, p) + '%'; },
+  charm(v) { $('vig').classList.toggle('charm', v); $('pad').classList.toggle('charm', v); },
   score(n) { $('score').textContent = fmt(n); },
   combo(m, up) { $('combo').textContent = m > 1 ? `Combo ×${m}` : ''; if (up) again($('combo'), 'up'); },
   progress(p) { $('progress').firstElementChild.style.width = p * 100 + '%'; },
@@ -25,7 +29,7 @@ export const ui = {
     const k = Math.round(e) + (busy ? 1000 : 0); if (k === lastE) return; lastE = k;
     const b = $('tPower'); b.style.setProperty('--p', e); const t = busy ? 0 : e >= 100 ? 3 : e >= 66 ? 2 : e >= 33 ? 1 : 0;
     b.classList.remove('t1', 't2', 't3'); if (t) b.classList.add('t' + t); else b.classList.remove('tip');
-    $('pwName').textContent = busy || ABIL[Math.max(0, t - 1)].name; const touch = matchMedia('(pointer:coarse)').matches;
+    $('pwName').textContent = busy || abil[Math.max(0, t - 1)].name; const touch = matchMedia('(pointer:coarse)').matches;
     $('pwHint').textContent = busy ? 'attivo' : t ? (touch ? 'Tocca!' : 'Premi X') : 'Serve tequila';
   },
   tipPower(v) { $('tPower').classList.toggle('tip', v); },

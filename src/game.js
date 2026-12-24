@@ -1,12 +1,14 @@
-import { bakeMatteo, FRAMES } from './matteo-art.js?v=3';
-import { bakeItems, bakeFx, bakeBoss, TAU, PAD } from './art.js?v=3';
-import { buildWorld, WORLDS, LW, LH } from './worlds.js?v=3';
-import { LEVELS, PATTERNS, HURT, DEATH, TAUNT, ABIL } from './levels.js?v=3';
-import { audio } from './audio.js?v=3';
-import { ui, $, fmt } from './ui.js?v=3';
-import { view, setQuality } from './main.js?v=3';
-import { Tail } from './tail.js?v=3';
-import { Boss } from './boss.js?v=3';
+import { bakeMatteo, FRAMES } from './matteo-art.js?v=4';
+import { bakeItems, bakeFx, bakeBoss, TAU, PAD } from './art.js?v=4';
+import { buildWorld, WORLDS, LW, LH } from './worlds.js?v=4';
+import { LEVELS, PATTERNS, HURT, DEATH, TAUNT, ABIL, DUEL_ABIL, HURT_D, DEATH_D } from './levels.js?v=4';
+import { audio } from './audio.js?v=4';
+import { ui, $, fmt } from './ui.js?v=4';
+import { view, setQuality } from './main.js?v=4';
+import { Tail } from './tail.js?v=4';
+import { Boss } from './boss.js?v=4';
+import { Duel } from './duel.js?v=4';
+import { bakeDuel } from './danilo-art.js?v=4';
 
 const G = 2700, JUMP = 985, JUMP2 = 900, HEARTS = 5, SZ = .58; // SZ = grandezza degli ostacoli d'acqua
 const rnd = Phaser.Math.FloatBetween, pick = Phaser.Utils.Array.GetRandom, lerp = Phaser.Math.Linear, clamp = Phaser.Math.Clamp;
@@ -15,6 +17,9 @@ export const KIND = {
   bottle: { w: 30, lo: 0, hi: 78, oy: .955 }, pack: { w: 92, lo: 0, hi: 72, oy: .955 }, jug: { w: 66, lo: 0, hi: 104, oy: .965 }, tower: { w: 60, lo: 0, hi: 190, oy: .978 },
   roll: { w: 70, lo: 0, hi: 88, oy: .5, spin: true, cy: 58, extra: .3 }, fly: { w: 54, lo: 108, hi: 188, oy: .55, cy: 148 }, wave: { w: 92, lo: 0, hi: 112, oy: .97 },
   spearLow: { w: 280, lo: 0, hi: 66, cy: 44 }, spearHigh: { w: 280, lo: 108, hi: 190, cy: 150 },
+  // quello che Danilo trova davanti a sé: basso si salta, alto si schiva
+  glass: { w: 36, lo: 0, hi: 64, cy: 36, spin: true }, plate: { w: 50, lo: 0, hi: 78, cy: 46, spin: true }, chair: { w: 64, lo: 0, hi: 104, cy: 62 },
+  spoon: { w: 44, lo: 108, hi: 184, cy: 148, spin: true }, slipper: { w: 54, lo: 108, hi: 180, cy: 146, spin: true }, phone: { w: 44, lo: 108, hi: 186, cy: 148, spin: true },
   wine: { get: 1 }, whisky: { get: 1 }, tequila: { get: 1 },
 };
 
@@ -72,38 +77,39 @@ export class Game extends Phaser.Scene {
     this.sky.setPosition(-60, -v.ground - 60).setDisplaySize(v.W + 120, v.ground + 90);
     const ox = v.tall ? v.W * .52 : v.W * .6, oy = this.wn === 0 ? -430 : v.tall ? -v.ground * .72 : -455; for (const o of [this.orb, this.orbDisc, this.orbHalo]) o.setPosition(ox, oy);
     this.layers.forEach((l) => l.im.forEach((i) => i.setY(l.k === 'ground' ? -12 : l.k === 'fore' ? v.H - v.ground - (v.tall ? 90 : 96) : l.k === 'cloud' ? -Math.min(v.ground, 1000) - 10 + (v.tall ? 60 : 0) : -LH - 8)));
-    this.sealC.setPosition(this.sealPos().x, this.sealPos().y); this.boss?.place();
+    this.sealC.setPosition(this.sealPos().x, this.sealPos().y); this.boss?.place(); this.duel?.place();
   }
   sealPos() { const v = this.v; return v.tall ? { x: v.W * .5, y: -v.ground * .52 } : { x: v.W * .3, y: -330 }; }
   camBase(x, y) { this.cameras.main.setScroll(x, y - this.v.ground); }
   scr(x, y) { return [x / this.v.W, (y + this.v.ground) / this.v.H]; }
-  pop(x, y, t, c, s = 18) { const [a, b] = this.scr(x, y), m = Math.min(.45, t.length * s * .36 / innerWidth); ui.pop(clamp(a, m, 1 - m), Math.max(.12, b), t, c, s); }
+  pop(x, y, t, c, s = 18) { const [a, b] = this.scr(x, y), m = Math.min(.45, t.length * s * .47 / innerWidth); ui.pop(clamp(a, m, 1 - m), Math.max(.12, b), t, c, s); }
 
   // ------------------------------------------------------------ input
   bind() {
-    const K = { ArrowUp: 'j', Space: 'j', KeyW: 'j', ArrowDown: 's', KeyS: 's', KeyX: 'x' }, act = { j: () => this.jump(), s: () => this.slide(), x: () => this.power() };
+    const K = { ArrowUp: 'j', Space: 'j', KeyW: 'j', ArrowDown: 's', KeyS: 's', KeyX: 'x' }, act = { j: () => { this.p.hold = true; this.jump(); }, s: () => { this.p.down = true; this.slide(); }, x: () => this.power() };
+    const press = (k) => act[this.charm > 0 ? { j: 's', s: 'j', x: 'x' }[k] : k](); // sotto incantesimo i comandi si invertono
     addEventListener('keydown', (e) => {
       if (e.repeat) { if (K[e.code]) e.preventDefault(); return; }
       if (e.code === 'KeyM') return $('bMute').click(); if (e.code === 'Escape' || e.code === 'KeyP') return this.pause(!this.paused);
       if (['Space', 'Enter', 'ArrowUp', 'KeyX'].includes(e.code) && ui.skip()) { e.preventDefault(); return; }
-      const k = K[e.code]; if (!k || !this.active()) return; e.preventDefault(); audio.unlock(); if (k === 'j') this.p.hold = true; if (k === 's') this.p.down = true; act[k]();
+      const k = K[e.code]; if (!k || !this.active()) return; e.preventDefault(); audio.unlock(); press(k);
     });
-    addEventListener('keyup', (e) => { if (K[e.code] === 'j') this.p.hold = false; if (K[e.code] === 's') this.p.down = false; });
-    const btn = (id, k) => { const b = $(id); const up = () => { b.classList.remove('dn'); if (k === 'j') this.p.hold = false; if (k === 's') this.p.down = false; };
-      b.addEventListener('pointerdown', (e) => { e.preventDefault(); audio.unlock(); b.classList.add('dn'); if (k === 'j') this.p.hold = true; if (k === 's') this.p.down = true; if (this.active()) act[k](); }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, up); b.addEventListener('contextmenu', (e) => e.preventDefault()); };
+    addEventListener('keyup', (e) => { if (K[e.code] === 'j' || K[e.code] === 's') this.p.hold = this.p.down = false; });
+    const btn = (id, k) => { const b = $(id); const up = () => { b.classList.remove('dn'); if (k !== 'x') this.p.hold = this.p.down = false; };
+      b.addEventListener('pointerdown', (e) => { e.preventDefault(); audio.unlock(); b.classList.add('dn'); if (this.active()) press(k); }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, up); b.addEventListener('contextmenu', (e) => e.preventDefault()); };
     btn('tJump', 'j'); btn('tSlide', 's'); btn('tPower', 'x');
     // Tocco libero sullo schermo: tap = salto, trascinamento in giù = scivolata
     let sy = 0, used = true; const g = $('game');
     g.addEventListener('pointerdown', (e) => { audio.unlock(); if (ui.skip() || !this.active()) return; sy = e.clientY; used = false; });
-    g.addEventListener('pointermove', (e) => { if (!used && e.clientY - sy > 34) { used = true; this.slide(); } else if (!used && sy - e.clientY > 24) { used = true; this.p.hold = true; this.jump(); } });
-    addEventListener('pointerup', () => { if (!used) { used = true; this.p.hold = true; this.jump(); this.wait(.18).then(() => { this.p.hold = false; }); } else if (!$('tJump').classList.contains('dn')) this.p.hold = false; });
+    g.addEventListener('pointermove', (e) => { if (!used && e.clientY - sy > 34) { used = true; press('s'); this.p.down = false; } else if (!used && sy - e.clientY > 24) { used = true; press('j'); } });
+    addEventListener('pointerup', () => { if (!used) { used = true; press('j'); this.wait(.18).then(() => { this.p.hold = this.p.down = false; }); } else if (!$('tJump').classList.contains('dn')) this.p.hold = false; });
     document.addEventListener('touchmove', (e) => { if (!e.target.closest?.('.scr')) e.preventDefault(); }, { passive: false }); document.addEventListener('gesturestart', (e) => e.preventDefault());
     document.addEventListener('visibilitychange', () => { if (document.hidden) { if (this.active()) this.pause(true); else audio.suspend(true); } else if (!this.paused) audio.suspend(false); });
     const on = (id, f) => $(id).addEventListener('click', () => { audio.unlock(); audio.fx('ui'); $(id).blur(); f(); });
     on('bStart', () => this.start()); on('bAgain', () => this.start()); on('bRetry', () => this.retry()); on('bHome', () => this.home()); on('bQuit', () => { this.pause(false); this.home(); });
     on('bPause', () => this.pause(true)); on('bResume', () => this.pause(false)); on('bShare', () => this.share());
   }
-  active() { return !this.paused && (this.state === 'run' || this.state === 'boss'); }
+  active() { return !this.paused && (this.state === 'run' || this.state === 'boss' || this.state === 'duel'); }
   pause(v) { if (v && !this.active()) return; if (!v && !this.paused) return; this.paused = v; ui.screen(v ? 'pause' : null); audio.suspend(v); if (v) this.tweens.pauseAll(); else this.tweens.resumeAll(); }
   async share() {
     const url = location.href.split('#')[0], text = `Ho sconfitto la Volpe a Nove Code con ${fmt(this.score)} punti. L’acqua è veleno. Tocca a te:`;
@@ -119,7 +125,7 @@ export class Game extends Phaser.Scene {
 
   // ------------------------------------------------------------ flusso di gioco
   clear() {
-    this.run++; this.timers = []; this.ents.forEach((e) => this.drop(e)); this.ents = []; this.blasts.forEach((b) => b.im.destroy()); this.blasts = []; this.boss?.destroy(); this.boss = null; this.tails.forEach((t) => t.destroy()); this.tails = []; this.tweens.killAll();
+    this.run++; this.timers = []; this.ents.forEach((e) => this.drop(e)); this.ents = []; this.blasts.forEach((b) => b.im.destroy()); this.blasts = []; this.boss?.destroy(); this.boss = null; this.duel?.destroy(); this.duel = null; this.charm = 0; ui.charm(false); ui.duel(false); this.tails.forEach((t) => t.destroy()); this.tails = []; this.tweens.killAll();
     this.sealC.setVisible(false).setScale(1).setAlpha(1).setDepth(-60); this.slow = 1; this.mode = null; this.beam?.destroy(); this.beam = null; this.dark?.destroy(); this.dark = null; this.cameras.main.setAlpha(1);
     Object.assign(this.p, { h: 0, vy: 0, jumps: 0, slide: 0, inv: 0, hurt: 0, cast: 0, grab: 0, form: 0, dx: 0, lift: 0, pose: null, scale: 1 }); this.mt.setAlpha(1).clearTint(); ui.vig('power', false); ui.vig('poison', false); ui.hideStory(); ui.boss(false); $('flash').getAnimations().forEach((a) => a.cancel()); $('hint').classList.remove('on');
   }
@@ -139,10 +145,10 @@ export class Game extends Phaser.Scene {
     if (n === 0) ui.hint(matchMedia('(pointer:coarse)').matches ? 'Tocca SALTA sopra le bottiglie' : 'Salta con ↑ o SPAZIO', 2.8);
   }
   sync() { ui.hearts(this.hp); ui.runes(this.state === 'boss' ? this.boss?.left ?? 9 : this.runes); ui.score(this.score); ui.combo(this.mult); ui.energy(this.en); }
-  retry() { const b = this.checkpoint; this.hp = HEARTS; this.mult = 1; this.chain = 0; if (b) { this.score = b.score; this.en = 40; this.startBoss(b.left); } else { Object.assign(this, this.save); this.level(this.ln); } }
+  retry() { const b = this.checkpoint; this.hp = HEARTS; this.mult = 1; this.chain = 0; if (b?.duel) { this.score = b.score; this.en = 40; this.startDuel(b.duel); } else if (b) { this.score = b.score; this.en = 40; this.startBoss(b.left); } else { Object.assign(this, this.save); this.level(this.ln); } }
   async die() {
     this.state = 'dead'; this.deaths++; this.p.pose = 'hurt'; this.slow = .25; audio.stop(); audio.fx('over'); this.shake(16); const run = this.run; await this.wait(.32); if (run !== this.run) return; this.slow = 1; this.speed = 0; ui.playing(false);
-    $('oWhy').textContent = pick(DEATH); $('oScore').textContent = fmt(this.score); ui.screen('over');
+    $('oWhy').textContent = pick(this.duel ? DEATH_D : DEATH); $('oScore').textContent = fmt(this.score); ui.screen('over');
   }
   async levelEnd() {
     this.state = 'clear'; this.p.pose = this.p.h > 0 ? null : 'run'; ui.playing(false); const run = this.run; this.endMode(); this.ents.forEach((e) => e.k.lo !== undefined && this.smash(e, false));
@@ -177,7 +183,28 @@ export class Game extends Phaser.Scene {
     const run = this.run, dead = () => run !== this.run, v = this.v; this.state = 'cine'; this.endMode(); ui.playing(false); audio.stop(.3); this.slow = .3; this.ents.forEach((e) => this.drop(e)); this.ents = []; this.p.h = 0; this.p.vy = 0; this.p.slide = 0; this.p.dx = 0; this.p.pose = 'idle';
     this.checkpoint = null; await this.boss.die(); if (dead()) return; this.slow = 1; this.boss.destroy(); this.boss = null;
     this.tweens.add({ targets: this, speed: 0, duration: 900 }); this.score += 9000 + this.hp * 500; await this.wait(.8); if (dead()) return;
-    await ui.story(['Silenzio. Le nove code sono cadute.', 'Ma il potere non svanisce. Cerca un corpo. Preferibilmente con la barba.']); if (dead()) return;
+    await ui.story(['Silenzio. Le nove code sono cadute.', 'Ma il potere non svanisce. Cerca un corpo. Preferibilmente con la barba.', 'Solo che è la vigilia di Natale. E qualcosa va leggermente storto…']); if (dead()) return;
+    // primo risveglio: il Guastanatale a Nove Code
+    this.p.pose = 'power'; audio.fx('charge', 2); this.aura.setAlpha(1); ui.vig('power'); this.shake(8); for (let i = 0; i < 6; i++) { this.ringFx(v.px, -90, [0xff7ac8, 0xffc62e][i % 2], 2.4, 520); audio.fx('rune', i); await this.wait(.26); if (dead()) return; }
+    bakeDuel(this); if (!this.textures.exists('matteo3')) bakeMatteo(this, 3); ui.cut('Il Guastanatale!', 3, 'shout'); audio.fx('awaken'); await this.wait(.7); if (dead()) return;
+    ui.flash('#fff', 1300, 1); this.world(3); this.p.form = 3; this.duelTails(true); audio.fx('shatter'); this.buzz([80, 60, 200]); this.shake(28); this.ringFx(v.px, -100, 0xff7ac8, 8); this.pSpark.explode(50, v.px, -100); await this.wait(1.6); if (dead()) return; ui.vig('power', false); this.p.pose = 'idle';
+    await ui.story(['Pelliccia fucsia, corna con le lucine, nove code e un alito che piega i lampioni.', 'Cassino festeggia. Finché, dal bancone in fondo, una voce…']); if (dead()) return; this.startDuel(100, true);
+  }
+  duelTails(anim) { for (let i = 0; i < 9; i++) { const t = new Tail(this, 'tailFesta', 16, 18); t.a = (i - 4) * .27 - 1.0; t.i = i; t.L = 150 + (i % 3) * 16; t.w = .4; t.len = anim ? 0 : 1; this.tails.push(t); if (anim) this.tweens.add({ targets: t, len: 1, duration: 500, delay: i * 90, ease: 'Back.easeOut' }); } }
+  async startDuel(hp, first) {
+    if (!first) { this.clear(); bakeDuel(this); if (!this.textures.exists('matteo3')) bakeMatteo(this, 3); if (this.wn !== 3) this.world(3); this.p.form = 3; this.duelTails(); } this.bakeFinal();
+    const run = this.run, dead = () => run !== this.run; this.state = 'cine'; this.speed = 0; this.p.pose = 'idle'; this.checkpoint = { duel: hp, score: this.score }; if (first) this.hp = HEARTS; ui.screen(null); ui.playing(false);
+    this.duel = new Duel(this, hp); await this.duel.enter(); if (dead()) return;
+    if (first) { await ui.story(['Fermi tutti. Quella tequila è MIA. Pure il vino. Pure le sedie.'], 'Danilo l’egoista', 3); if (dead()) return; await ui.story(['Danilo. Non hai mai offerto un giro. Stasera paghi tutto.'], 'Matteo', 3); if (dead()) return; }
+    ui.card({ kanji: '酒', sub: 'Duello all’ultimo sorso', name: 'Danilo l’Egoista' }); audio.play('duel'); await this.wait(1.5); if (dead()) return; this.p.pose = null; this.state = 'duel'; ui.playing(true); ui.duel(true, DUEL_ABIL); ui.foe(hp); ui.hearts(this.hp); ui.score(this.score); ui.combo(this.mult); this.duel.begin(); if (first) ui.hint('Schiva tutto. Bevi tequila. RUTTA.', 3.2);
+  }
+  async duelWon() {
+    const run = this.run, dead = () => run !== this.run; this.state = 'cine'; this.endMode(); this.charm = 0; ui.charm(false); ui.playing(false); ui.duel(false); audio.stop(.3); this.ents.forEach((e) => this.drop(e)); this.ents = []; this.checkpoint = null; Object.assign(this.p, { h: 0, vy: 0, slide: 0, pose: 'idle' }); this.slow = .3; this.score += 15000 + this.hp * 1000; await this.wait(.45); if (dead()) return; this.slow = 1; audio.fx('victory'); await this.wait(1.2); if (dead()) return;
+    await ui.story(['E va bene… va bene! Stavolta… offro io.'], 'Danilo l’egoista', 3); if (dead()) return; await ui.story(['Cassino ammutolisce. Qualcuno piange. Un miracolo di Natale.', 'E davanti a un gesto simile, il potere di Matteo trova finalmente la sua vera forma.']); if (dead()) return; this.ascend();
+  }
+
+  async ascend() {
+    const run = this.run, dead = () => run !== this.run, v = this.v; const old = this.tails; this.tails = []; old.forEach((t) => this.tweens.add({ targets: t, len: 0, duration: 500, onUpdate: () => this.poseTail(t), onComplete: () => t.destroy() }));
     // il potere delle code entra in Matteo
     const hero = this.heroPos(); this.p.pose = 'power'; audio.fx('charge', 3.4);
     this.dark = this.add.rectangle(-60, -v.ground - 60, v.W + 120, v.H + 120, 0x0c0418).setOrigin(0).setAlpha(0).setDepth(14); this.tw(this.dark, { alpha: .82 }, 1.6);
@@ -185,7 +212,7 @@ export class Game extends Phaser.Scene {
     for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, o = this.add.image(hero.x + Math.cos(a) * 520, hero.y + Math.sin(a) * 420, 'glow').setTint([0xa04bff, 0xff5cf0, 0xffc62e][i % 3]).setBlendMode('ADD').setScale(1.5).setDepth(50); this.tweens.add({ targets: o, x: () => this.mt.x, y: () => this.mt.y - 90, scale: .3, duration: 900, delay: i * 240, ease: 'Cubic.easeIn', onComplete: () => { o.destroy(); audio.fx('rune', i); this.shake(4 + i); this.pSpark.explode(10, this.mt.x, this.mt.y - 90); } }); }
     await this.wait(3.1); if (dead()) return; ui.cut('Matteo Definitivo', 2, 'shout', true); audio.fx('awaken'); await this.wait(.75); if (dead()) return;
     // trasformazione
-    ui.flash('#fff', 1600, 1); this.buzz([80, 60, 300]); audio.fx('shatter'); audio.fx('victory'); this.shake(36); this.p.form = 2; this.p.pose = 'power'; this.ringFx(hero.x, hero.y, 0xffc62e, 10); this.ringFx(hero.x, hero.y, 0xffffff, 6); this.pSpark.explode(70, hero.x, hero.y); this.pShard.explode(30, hero.x, hero.y);
+    ui.flash('#fff', 1600, 1); this.duel?.destroy(); this.duel = null; this.buzz([80, 60, 300]); audio.fx('shatter'); audio.fx('victory'); this.shake(36); this.p.form = 2; this.p.pose = 'power'; this.ringFx(hero.x, hero.y, 0xffc62e, 10); this.ringFx(hero.x, hero.y, 0xffffff, 6); this.pSpark.explode(70, hero.x, hero.y); this.pShard.explode(30, hero.x, hero.y);
     this.aura.setTint(0xffc62e); await this.wait(.9); if (dead()) return; audio.play('final');
     for (let i = 0; i < 9; i++) { const q = [4, 3, 5, 2, 6, 1, 7, 0, 8][i], t = new Tail(this, 'tailGold', 16, 18.5); t.a = (q - 4) * .37 - .05; t.i = q; t.len = 0; t.L = (v.tall ? 400 : 330) - Math.abs(q - 4) * 9; t.w = 1.02; this.tails.push(t); this.tweens.add({ targets: t, len: 1, duration: 620, ease: 'Back.easeOut' }); audio.fx('thud'); audio.fx('rune', i); this.shake(9); await this.wait(.27); if (dead()) return; }
     this.p.pose = 'float'; if (v.tall) this.tw(this.p, { lift: v.ground * .37 }, 1.2); this.tw(this.dark, { alpha: .45 }, 1.5); await this.wait(1); if (dead()) return; this.state = 'end'; this.finish();
@@ -205,9 +232,9 @@ export class Game extends Phaser.Scene {
   }
   slide() { const p = this.p; if (p.h > 0) { p.vy = -1500; p.want = true; return; } if (p.slide <= 0) audio.fx('slide'); p.slide = .62; this.pDust.explode(6, this.mt.x + 20, -4); }
   power() {
-    if (this.mode || this.p.cast > 0) return; const t = this.en >= 100 ? 2 : this.en >= 66 ? 1 : this.en >= 33 ? 0 : -1; if (t < 0) { this.pop(this.mt.x, -this.p.h - 210, 'Serve tequila!', '#ffc62e', 18); return; }
-    this.en -= ABIL[t].need; this.tips.x = 1; ui.tipPower(false); $('hint').classList.remove('on'); this.pop(this.v.W * .5, -this.v.ground * .55, ABIL[t].shout, '#ffe27a', this.v.tall ? 24 : 40);
-    [() => this.castBlast(), () => this.castSpeed(), () => this.castAwaken()][t](); ui.energy(this.en, this.mode && ABIL[t].name);
+    if (this.mode || this.p.cast > 0) return; const AB = this.duel ? DUEL_ABIL : ABIL, t = this.en >= 100 ? 2 : this.en >= 66 ? 1 : this.en >= 33 ? 0 : -1; if (t < 0) { this.pop(this.mt.x, -this.p.h - 210, 'Serve tequila!', '#ffc62e', 18); return; }
+    this.en -= AB[t].need; this.tips.x = 1; ui.tipPower(false); $('hint').classList.remove('on'); this.pop(this.v.W * .5, -this.v.ground * .55, AB[t].shout, '#ffe27a', this.v.tall ? 17 : 36);
+    (this.duel ? [() => this.duel.burp(0), () => this.duel.burp(1), () => this.duel.mariachi()] : [() => this.castBlast(), () => this.castSpeed(), () => this.castAwaken()])[t](); ui.energy(this.en, this.mode && AB[t].name);
   }
   castBlast(free) {
     const p = this.p; if (!free) { p.cast = .34; audio.fx('blast'); this.shake(12); ui.flash('#ffb02e', 260, .5); this.buzz(40); } const x = this.mt.x + 60, y = -p.h - 88;
@@ -222,7 +249,7 @@ export class Game extends Phaser.Scene {
     this.mode = { k: 'awaken', t: this.boss ? 5 : 7.5, shot: 1 }; this.p.form = 1; audio.fx('awaken'); ui.cut('Nine Tails Awakening!', 1, 'shout'); ui.flash('#ff8a1c', 500, .8); this.shake(22); this.buzz([40, 40, 120]); ui.vig('power'); this.slow = .15; const run = this.run; this.wait(.13).then(() => { if (run === this.run) this.slow = 1; });
     for (let i = 0; i < 9; i++) { const t = new Tail(this, 'tailEmber', 10, 18); t.a = (i - 4) * .27 - 1.0; t.i = i; t.len = 0; t.L = 128 + (i % 3) * 16; t.w = .34; this.tails.push(t); this.tweens.add({ targets: t, len: 1, duration: 420, delay: i * 35, ease: 'Back.easeOut' }); }
   }
-  endMode() { if (!this.mode) return; const k = this.mode.k; this.mode = null; this.p.inv = Math.max(this.p.inv, 1.1); this.p.form = 0; ui.vig('power', false); ui.energy(this.en); if (k === 'awaken') { const ts = this.tails; this.tails = []; ts.forEach((t) => this.tweens.add({ targets: t, len: 0, duration: 260, onUpdate: () => this.poseTail(t), onComplete: () => t.destroy() })); } }
+  endMode() { if (!this.mode) return; const k = this.mode.k; this.mode = null; this.p.inv = Math.max(this.p.inv, 1.1); this.p.form = this.duel ? 3 : 0; ui.vig('power', false); ui.energy(this.en); if (k === 'awaken') { const ts = this.tails; this.tails = []; ts.forEach((t) => this.tweens.add({ targets: t, len: 0, duration: 260, onUpdate: () => this.poseTail(t), onComplete: () => t.destroy() })); } }
   ringFx(x, y, c, s, d = 600) { const r = this.add.image(x, y, 'ring').setTint(c).setBlendMode('ADD').setScale(.05).setDepth(45); this.tweens.add({ targets: r, scale: s, alpha: 0, duration: d, ease: 'Cubic.easeOut', onComplete: () => r.destroy() }); }
 
   // ------------------------------------------------------------ oggetti
@@ -236,7 +263,7 @@ export class Game extends Phaser.Scene {
   }
   drop(e) { e.live = false; e.im.destroy(); e.halo?.destroy(); e.ring?.destroy(); e.warn?.destroy(); }
   smash(e, toWine = true) { // il potere trasforma l'acqua in vino
-    const y = -Math.max(e.y, 45); this.pDrop.explode(14, e.x, y); this.pSpark.explode(5, e.x, y); audio.fx('smash'); this.addScore(100, e.x, y); if (toWine && !e.kind.startsWith('spear')) { const w = this.spawn('wine', 0, { y: Math.max(60, e.y) }); w.x = e.x; w.vx = this.speed; w.pull = true; } this.drop(e);
+    const y = -Math.max(e.y, 45); (this.duel ? this.pShard : this.pDrop).explode(this.duel ? 6 : 14, e.x, y); this.pSpark.explode(5, e.x, y); audio.fx('smash'); this.addScore(100, e.x, y); if (toWine && !e.kind.startsWith('spear')) { const w = this.spawn('wine', 0, { y: Math.max(60, e.y) }); w.x = e.x; w.vx = this.duel ? 420 : this.speed; w.pull = true; } this.drop(e);
   }
   addScore(n, x, y, col = '#fff', label) { const q = n * this.mult * (this.mode?.k === 'awaken' ? 2 : 1); this.score += q; this.pop(x, y, label || '+' + q, col, label ? 24 : 18); }
   collect(e) {
@@ -250,8 +277,8 @@ export class Game extends Phaser.Scene {
   }
   gain(n) { this.en = Math.min(100, this.en + n); }
   hurt(e) {
-    const p = this.p; if (p.inv > 0 || this.mode || p.cast > 0) return; this.hp--; p.inv = 1.4; p.hurt = .42; this.chain = 0; this.mult = 1; this.en = Math.max(0, this.en - 8); ui.combo(1); ui.hearts(this.hp, true); audio.fx('hurt'); this.buzz(120); this.shake(16); ui.flash('#28b7ff', 380, .6); ui.vig('poison'); const run = this.run; this.wait(.5).then(() => run === this.run && ui.vig('poison', false));
-    this.pDrop.explode(26, this.mt.x + 16, -p.h - 70); this.pPois.explode(9, this.mt.x, -p.h - 80); this.pop(this.mt.x + 40, -p.h - 215, pick(HURT), '#7fe0ff', 26); this.slow = .3; this.wait(.05).then(() => { if (this.slow === .3) this.slow = 1; });
+    const p = this.p; if (p.inv > 0 || this.mode || p.cast > 0) return; this.hp--; p.inv = 1.4; p.hurt = .42; this.chain = 0; this.mult = 1; this.en = Math.max(0, this.en - 8); ui.combo(1); ui.hearts(this.hp, true); audio.fx(this.duel ? 'bonk' : 'hurt'); this.buzz(120); this.shake(16); ui.flash(this.duel ? '#ff5a4a' : '#28b7ff', 380, .6); if (!this.duel) ui.vig('poison'); const run = this.run; this.wait(.5).then(() => run === this.run && ui.vig('poison', false));
+    if (this.duel) this.pSpark.explode(18, this.mt.x + 16, -p.h - 90); else { this.pDrop.explode(26, this.mt.x + 16, -p.h - 70); this.pPois.explode(9, this.mt.x, -p.h - 80); } this.pop(this.mt.x + 40, -p.h - 215, pick(this.duel ? HURT_D : HURT), this.duel ? '#ffb0a0' : '#7fe0ff', 26); this.slow = .3; this.wait(.05).then(() => { if (this.slow === .3) this.slow = 1; });
     if (!e.kind.startsWith('spear')) this.drop(e); else e.hit = true; if (this.hp <= 0) this.die();
   }
   poseTail(t) { const m = this.mt, s = this.p.scale || 1; t.update(m.x - 14 * s, m.y - 58 * s, this.time0, s === 1 ? 1 : s * .82); }
@@ -260,10 +287,10 @@ export class Game extends Phaser.Scene {
   update(_, ms) {
     if (this.paused) return; this.perf(ms); const raw = Math.min(ms / 1000, .034), dt = raw * this.slow; this.time0 += dt;
     for (let i = this.timers.length; i--;) { const q = this.timers[i]; if (q.run !== this.run) this.timers.splice(i, 1); else if ((q.s -= dt) <= 0) { this.timers.splice(i, 1); q.r(); } }
-    const v = this.v, p = this.p, play = this.state === 'run' || this.state === 'boss', fast = this.mode?.k === 'speed' && !this.boss ? 1.9 : 1;
-    if (play) { this.clock += dt; this.score += dt * 20; ui.score(this.score); ui.energy(this.en, this.mode && (this.mode.k === 'speed' ? 'Fox Speed' : 'Awakening')); }
+    const v = this.v, p = this.p, play = playing(this), fast = this.mode?.k === 'speed' && !this.boss ? 1.9 : 1;
+    if (play) { this.clock += dt; this.score += dt * 20; ui.score(this.score); ui.energy(this.en, this.mode && ({ speed: 'Fox Speed', awaken: 'Awakening', nani: '¡Olé!' })[this.mode.k]); }
     if (this.state === 'run') this.updateRun(dt * fast);
-    if (this.boss) this.boss.update(dt);
+    if (this.boss) this.boss.update(dt); if (this.duel) this.duel.update(dt);
     this.updatePlayer(dt, v, p); if (this.mode) this.updateMode(dt); this.updateEnts(dt, fast);
     this.scroll += this.speed * fast * dt; this.drawWorld(v);
     this.shakeA *= Math.exp(-raw * 7); const s = this.shakeA > .3 ? this.shakeA : 0; this.camBase(rnd(-s, s), rnd(-s, s) * .7);
@@ -287,19 +314,19 @@ export class Game extends Phaser.Scene {
     const m = this.mt, s = p.scale || 1, bob = p.pose === 'float' ? Math.sin(this.time0 * 2) * 9 : 0;
     const hero = this.state === 'title' || this.state === 'end' ? this.heroPos() : null; if (this.state === 'title') p.scale = v.tall ? 1.7 : 2; else if (this.state === 'end') p.scale = hero.s; const x = this.state === 'title' ? hero.x : this.state === 'end' ? hero.x : v.px + p.dx, y = -p.h - p.lift + bob;
     const F = FRAMES[p.form]; m.setPosition(x, y + 3).setOrigin(F.ox / F.w, F.oy / F.h).setScale(s / F.s); this.shadow.setPosition(x, 4).setScale(s * clamp(1 - (p.h + p.lift) / 500, .3, 1)); if (this.beam) this.beam.x = x;
-    let a = p.pose; if (!a) a = p.hurt > 0 ? 'hurt' : p.cast > 0 ? 'cast' : p.h > 0 ? (p.jumps === 2 && p.vy > -500 ? 'flip' : p.vy > -60 ? 'jump' : 'fall') : p.slide > 0 ? 'slide' : this.mode ? 'dash' : p.grab > 0 ? 'grab' : 'run'; m.anims.play(a + p.form, true); m.anims.timeScale = (a === 'run' ? clamp(this.speed / 480, .7, 1.35) : 1) * this.slow;
-    m.setAlpha(p.inv > 0 && !this.mode && play(this) && Math.floor(p.inv * 14) % 2 ? .35 : 1); if (p.hurt > 0) m.setTint(0x8ad8ff); else m.clearTint();
+    const duel = p.form === 3; let a = p.pose; if (duel && (a === 'idle' || a === 'run')) a = 'guard'; if (!a) a = p.hurt > 0 ? 'hurt' : p.cast > 0 ? 'cast' : p.h > 0 ? (p.jumps === 2 && p.vy > -500 ? 'flip' : p.vy > -60 ? 'jump' : 'fall') : p.slide > 0 ? 'slide' : duel ? 'guard' : this.mode ? 'dash' : p.grab > 0 ? 'grab' : 'run'; m.anims.play(a + p.form, true); m.anims.timeScale = (a === 'run' ? clamp(this.speed / 480, .7, 1.35) : 1) * this.slow;
+    m.setAlpha(p.inv > 0 && !this.mode && playing(this) && Math.floor(p.inv * 14) % 2 ? .35 : 1); if (p.hurt > 0) m.setTint(this.duel ? 0xffa090 : 0x8ad8ff); else if (this.charm > 0) m.setTint(0xf0b0ff); else m.clearTint();
     const glow = p.form === 2 ? 1 : p.pose === 'power' ? .9 : this.mode ? .85 : p.glow; if (this.state !== 'cine') this.aura.setAlpha(glow); this.aura.setPosition(x, y - 85 * s).setScale((3.1 + Math.sin(this.time0 * 14) * .25) * s);
     if (glow > .3 && Math.random() < .8) this.fxB.emitParticleAt(x + rnd(-26, 20) * s, y - rnd(10, 130) * s, 1);
     this.tails.forEach((t) => this.poseTail(t));
   }
   updateMode(dt) {
-    const M = this.mode; M.t -= dt; M.g = (M.g || 0) - dt; if (M.g <= 0) { M.g = .045; const m = this.mt, g = this.add.image(m.x, m.y, m.texture.key, m.frame.name).setOrigin(m.originX, m.originY).setScale(m.scale).setTint(0xff7a1c).setBlendMode('ADD').setAlpha(.5).setDepth(16); this.tweens.add({ targets: g, x: g.x - 130, alpha: 0, duration: 260, onComplete: () => g.destroy() }); const s = this.add.image(this.v.W + 100, -rnd(20, 520), 'streak').setBlendMode('ADD').setAlpha(.6).setDepth(41); this.tweens.add({ targets: s, x: -200, duration: 260, onComplete: () => s.destroy() }); }
+    const M = this.mode; M.t -= dt; if (M.k === 'nani') { if (M.t <= 0) this.endMode(); return; } M.g = (M.g || 0) - dt; if (M.g <= 0) { M.g = .045; const m = this.mt, g = this.add.image(m.x, m.y, m.texture.key, m.frame.name).setOrigin(m.originX, m.originY).setScale(m.scale).setTint(0xff7a1c).setBlendMode('ADD').setAlpha(.5).setDepth(16); this.tweens.add({ targets: g, x: g.x - 130, alpha: 0, duration: 260, onComplete: () => g.destroy() }); const s = this.add.image(this.v.W + 100, -rnd(20, 520), 'streak').setBlendMode('ADD').setAlpha(.6).setDepth(41); this.tweens.add({ targets: s, x: -200, duration: 260, onComplete: () => s.destroy() }); }
     if (M.k === 'awaken' && (M.shot -= dt) <= 0 && M.t > .4) { M.shot = this.boss ? 1.25 : .85; audio.fx('blast'); this.castBlast(true); } if (M.t <= 0) this.endMode();
   }
   updateEnts(dt, fast) {
-    const p = this.p, live = play(this), px = this.v.px, ph = p.h, top = ph + (p.slide > 0 && p.h <= 0 ? 84 : 132), mag = this.mode ? 330 : 0;
-    for (const b of this.blasts) { b.x += b.vx * dt; b.y += b.vy * dt; b.im.setPosition(b.x, b.y); this.fxB.emitParticleAt(b.x + 20, b.y + rnd(-70, 70), 1); if (this.boss && this.boss.live && b.x > this.boss.x - 90) { b.x = 1e5; this.boss.hit(); } }
+    const p = this.p, live = playing(this), px = this.v.px, ph = p.h, top = ph + (p.slide > 0 && p.h <= 0 ? 84 : 132), mag = this.mode ? 330 : 0;
+    for (const b of this.blasts) { b.x += b.vx * dt; b.y += b.vy * dt; b.im.setPosition(b.x, b.y); this.fxB.emitParticleAt(b.x + 20, b.y + rnd(-70, 70), 1); if (this.boss && this.boss.live && b.x > this.boss.x - 90) { b.x = 1e5; this.boss.hit(); } if (this.duel?.live && b.x > this.duel.x - 50) { b.x = 1e5; this.duel.hit(b.dmg); } }
     for (const e of this.ents) {
       if (!e.live) continue; e.t += dt; e.x -= e.vx * fast * dt; const k = e.k; let y = e.y;
       if (e.warn) { e.warn.setAlpha(.5 + Math.sin(e.t * 26) * .5); if (e.x < this.v.W + 260) { e.warn.destroy(); e.warn = null; } }
@@ -320,4 +347,4 @@ export class Game extends Phaser.Scene {
   }
   drawWorld(v) { for (const l of this.layers) { const o = -((this.scroll * l.par + (l.k === 'cloud' ? this.time0 * 8 : 0)) % l.lw); l.im.forEach((i, n) => { i.x = o + n * l.lw - (l.k === 'ground' ? 40 : 0) + (l.k === 'ground' && o + (l.im.length - 1) * l.lw < v.W + 80 ? 0 : 0); }); } if (this.sealC.visible && this.state === 'title') { this.sealI.rotation = this.time0 * .06; } }
 }
-const play = (g) => g.state === 'run' || g.state === 'boss';
+const playing = (g) => g.state === 'run' || g.state === 'boss' || g.state === 'duel';
