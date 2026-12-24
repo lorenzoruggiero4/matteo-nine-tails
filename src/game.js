@@ -1,19 +1,19 @@
-import { bakeMatteo, FRAMES } from './matteo-art.js';
-import { bakeItems, bakeFx, bakeBoss, TAU } from './art.js';
-import { buildWorld, WORLDS, LW, LH } from './worlds.js';
-import { LEVELS, PATTERNS, HURT, DEATH, TAUNT, ABIL } from './levels.js';
-import { audio } from './audio.js';
-import { ui, $, fmt } from './ui.js';
-import { view, setQuality } from './main.js';
-import { Tail } from './tail.js';
-import { Boss } from './boss.js';
+import { bakeMatteo, FRAMES } from './matteo-art.js?v=3';
+import { bakeItems, bakeFx, bakeBoss, TAU, PAD } from './art.js?v=3';
+import { buildWorld, WORLDS, LW, LH } from './worlds.js?v=3';
+import { LEVELS, PATTERNS, HURT, DEATH, TAUNT, ABIL } from './levels.js?v=3';
+import { audio } from './audio.js?v=3';
+import { ui, $, fmt } from './ui.js?v=3';
+import { view, setQuality } from './main.js?v=3';
+import { Tail } from './tail.js?v=3';
+import { Boss } from './boss.js?v=3';
 
-const G = 2700, JUMP = 985, JUMP2 = 900, HEARTS = 5;
+const G = 2700, JUMP = 985, JUMP2 = 900, HEARTS = 5, SZ = .58; // SZ = grandezza degli ostacoli d'acqua
 const rnd = Phaser.Math.FloatBetween, pick = Phaser.Utils.Array.GetRandom, lerp = Phaser.Math.Linear, clamp = Phaser.Math.Clamp;
 // Hitbox volutamente più piccole del disegno: si perde solo quando è giusto perdere.
 export const KIND = {
   bottle: { w: 30, lo: 0, hi: 78, oy: .955 }, pack: { w: 92, lo: 0, hi: 72, oy: .955 }, jug: { w: 66, lo: 0, hi: 104, oy: .965 }, tower: { w: 60, lo: 0, hi: 190, oy: .978 },
-  roll: { w: 70, lo: 0, hi: 88, oy: .5, spin: true, cy: 50, extra: .3 }, fly: { w: 54, lo: 108, hi: 188, oy: .55, cy: 148 }, wave: { w: 92, lo: 0, hi: 112, oy: .97 },
+  roll: { w: 70, lo: 0, hi: 88, oy: .5, spin: true, cy: 58, extra: .3 }, fly: { w: 54, lo: 108, hi: 188, oy: .55, cy: 148 }, wave: { w: 92, lo: 0, hi: 112, oy: .97 },
   spearLow: { w: 280, lo: 0, hi: 66, cy: 44 }, spearHigh: { w: 280, lo: 108, hi: 190, cy: 150 },
   wine: { get: 1 }, whisky: { get: 1 }, tequila: { get: 1 },
 };
@@ -228,7 +228,8 @@ export class Game extends Phaser.Scene {
   // ------------------------------------------------------------ oggetti
   spawn(kind, arrive, o = {}) { // arriva sul giocatore fra "arrive" secondi
     if (kind === 'heal') kind = 'whisky'; const k = KIND[kind], v = (o.v || this.speed) * (1 + (k.extra || 0)), tex = kind === 'fly' ? 'fly0' : kind.startsWith('spear') ? 'tailFox' : kind; const e = { kind, k, vx: v, x: this.v.px + arrive * v, t: rnd(0, 6), live: true, from: o.from, y: o.y ?? k.cy ?? 0 };
-    e.im = this.add.image(e.x, -e.y, tex).setDepth(k.get ? 15 : 13); e.im.setOrigin(.5, k.oy ?? .5).setScale(kind.startsWith('spear') ? .72 : .5); if (kind.startsWith('spear')) e.im.setFlipX(true).setTint(0xe0b0ff);
+    e.im = this.add.image(e.x, -e.y, tex).setDepth(k.get ? 15 : 13); const water = !k.get && !kind.startsWith('spear'), H = e.im.height; e.im.setOrigin(.5, water ? ((k.oy ?? .5) * (H - PAD * 2) + PAD) / H : k.oy ?? .5).setScale(kind.startsWith('spear') ? .72 : water ? SZ : .5);
+    if (water) e.halo = this.add.image(e.x, 0, 'glow').setTint(0xeafcff).setDepth(12); if (kind.startsWith('spear')) e.im.setFlipX(true).setTint(0xe0b0ff);
     if (kind === 'tequila') { e.halo = this.add.image(e.x, 0, 'glow').setTint(0xffb02e).setBlendMode('ADD').setScale(1.9).setDepth(14); e.ring = this.add.image(e.x, 0, 'ring').setTint(0xffe27a).setBlendMode('ADD').setScale(.34).setDepth(14); e.im.setScale(.58); }
     else if (k.get) e.halo = this.add.image(e.x, 0, 'glow').setTint(kind === 'wine' ? 0xff5c8a : 0xffb060).setBlendMode('ADD').setScale(.8).setAlpha(.6).setDepth(14);
     this.ents.push(e); return e;
@@ -308,10 +309,11 @@ export class Game extends Phaser.Scene {
         y = e.y + Math.sin(e.t * 5) * 5; const near = e.kind === 'tequila' ? 62 : 50; if (live && Math.abs(e.x - px) < near && y > ph - 24 && y < top + 42) { this.collect(e); continue; }
         if (e.kind === 'tequila') { e.im.setAngle(Math.sin(e.t * 3) * 9); e.ring.setPosition(e.x, -y).setScale(.34 + (e.t * .6 % 1) * .3).setAlpha(1 - (e.t * .6 % 1)); e.halo.setScale(1.9 + Math.sin(e.t * 8) * .25); if (Math.random() < .3) this.pSpark.emitParticleAt(e.x + rnd(-24, 24), -y + rnd(-40, 40), 1); } e.halo?.setPosition(e.x, -y);
       } else {
-        if (e.kind === 'fly') { e.im.setTexture('fly' + (Math.floor(e.t * 11) % 2)); y += Math.sin(e.t * 6) * 5; } if (k.spin) e.im.angle -= 420 * dt; if (e.kind === 'bottle' && !e.from) e.im.setScale(.5, .5 + Math.sin(e.t * 12) * .012);
+        if (e.kind === 'fly') { e.im.setTexture('fly' + (Math.floor(e.t * 11) % 2)); y += Math.sin(e.t * 6) * 5; } if (k.spin) e.im.angle -= 420 * dt; if (e.kind === 'bottle' && !e.from) e.im.setScale(SZ, SZ + Math.sin(e.t * 12) * .02);
         if (live && !e.hit && Math.abs(e.x - px) < k.w / 2 + 17 && ph < k.hi && top > k.lo) { if (this.mode) { this.smash(e); this.shake(5); continue; } this.hurt(e); if (!e.live) continue; }
         for (const b of this.blasts) if (Math.abs(b.x - e.x) < 80 && e.x < this.v.W + 60) { this.smash(e); break; } if (!e.live) continue;
       }
+      if (!k.get && e.halo) e.halo.setPosition(e.x, -y - (k.cy ? 0 : k.hi * .55)).setScale((k.hi - k.lo + 130) / 128 * (1 + Math.sin(e.t * 9) * .08)).setAlpha(.6);
       e.im.setPosition(e.x, -y + (k.oy && !k.cy ? 6 : 0)); if (e.x < -260) this.drop(e);
     }
     this.ents = this.ents.filter((e) => e.live); this.blasts = this.blasts.filter((b) => b.x < this.v.W + 200 || (b.im.destroy(), false));

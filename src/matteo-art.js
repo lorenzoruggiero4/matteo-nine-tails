@@ -1,5 +1,5 @@
 // Disegna Matteo in vettoriale su canvas e produce lo sprite sheet all'avvio.
-import { lookFor } from './look.js';
+import { lookFor } from './look.js?v=3';
 
 const INK = '#1a0f1f';
 const TAU = Math.PI * 2;

@@ -32,6 +32,8 @@ Nessuna installazione e nessun passaggio di build. Serve solo Node:
 
 GitHub Pages pubblica direttamente il ramo `main`: modifica un file, fai commit e push, dopo un paio di minuti il link è aggiornato.
 
+Se vuoi che tutti ricevano subito la novità, prima del commit lancia `node tests/bump.mjs <numero>`: aumenta la versione mostrata in alto a sinistra ed evita copie vecchie nei browser.
+
 | Cosa vuoi cambiare | File |
 |---|---|
 | Colori e tratti di Matteo | `src/look.js` (forme: `src/matteo-art.js`) |

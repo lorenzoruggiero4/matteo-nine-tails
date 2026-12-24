@@ -1,5 +1,5 @@
 // Le tre ambientazioni: strati di parallasse dipinti via codice, ripetibili in orizzontale.
-import { make, P, grad, TAU, INK } from './art.js';
+import { make, P, grad, TAU, INK } from './art.js?v=3';
 
 export const LW = 2048, LH = 640;        // dimensioni di uno strato
 const rng = (s) => () => ((s = Math.imul(s ^ (s >>> 15), 1 | s) + 0x6d2b79f5 | 0), ((s ^ (s >>> 14)) >>> 0) / 4294967296);

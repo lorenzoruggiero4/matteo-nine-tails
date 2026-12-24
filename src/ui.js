@@ -1,7 +1,7 @@
 // Interfaccia in HTML sopra il canvas: sempre nitida, responsive e accessibile.
-import { audio } from './audio.js';
-import { portrait } from './matteo-art.js';
-import { ABIL } from './levels.js';
+import { audio } from './audio.js?v=3';
+import { portrait } from './matteo-art.js?v=3';
+import { ABIL } from './levels.js?v=3';
 export const $ = (id) => document.getElementById(id);
 const show = (id, v = true) => { $(id).hidden = !v; };
 const again = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };

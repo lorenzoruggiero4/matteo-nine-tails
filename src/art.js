@@ -53,6 +53,15 @@ export function tequilaBottle(c, s = 1) { // origine al centro, ~46x100: squadra
   c.restore();
 }
 
+// Contorno bianco + bordo scuro: gli ostacoli devono staccare da qualunque fondale
+export const PAD = 20;
+function outline(scene, key) {
+  const src = scene.textures.get(key).getSourceImage(), w = src.width + PAD * 2, h = src.height + PAD * 2, mk = () => { const q = document.createElement('canvas'); q.width = w; q.height = h; return q; };
+  const cv = mk(), c = cv.getContext('2d');
+  for (const [r, col] of [[17, INK], [12, '#ffffff']]) { const t = mk(), x = t.getContext('2d'); for (let a = 0; a < 28; a++) x.drawImage(src, PAD + Math.cos(a / 28 * TAU) * r, PAD + Math.sin(a / 28 * TAU) * r); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, w, h); c.drawImage(t, 0, 0); }
+  c.drawImage(src, PAD, PAD); scene.textures.remove(key); scene.textures.addCanvas(key, cv);
+}
+
 export function bakeItems(scene) {
   const S = 2;
   make(scene, 'bottle', 60, 108, S, (c) => waterBottle(c, 30, 103));
@@ -87,6 +96,7 @@ export function bakeItems(scene) {
     P(c, 'M8 -34 q-6 -7 -11 -1 q-4 6 11 14 q14 -9 10 -15 q-5 -6 -10 2Z', '#ff3b5c', 4);
   });
   make(scene, 'tequila', 80, 128, S, (c) => { c.translate(40, 68); tequilaBottle(c); });
+  for (const k of ['bottle', 'pack', 'jug', 'tower', 'roll', 'fly0', 'fly1', 'wave']) outline(scene, k);
 }
 
 export function bakeFx(scene) {
