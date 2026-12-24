@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Matteo: The Nine Tails Awakening</title>
+<meta name="claude:search" content="A free side-scrolling arcade browser game in anime style: a bearded hero in glasses runs, jumps and slides past evil water bottles, collects legendary tequila, unleashes three mystic powers and fights a giant nine-tailed fox. Endless-runner feel with three levels and a boss. Italian text.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="description" content="L'acqua è veleno. La tequila è potere. Tre livelli, nove code, una leggenda. Gioca subito, gratis, dal browser.">
+<meta name="theme-color" content="#1d1440">
+<meta property="og:title" content="Matteo: The Nine Tails Awakening">
+<meta property="og:description" content="L'acqua è veleno. La tequila è potere. Spezza il Sigillo della Volpe a Nove Code.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://lorenzoruggiero4.github.io/matteo-nine-tails/">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://lorenzoruggiero4.github.io/matteo-nine-tails/cover.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="game" aria-hidden="true"></div>
+<div id="vig"></div>
+<div id="flash"></div>
+
+<div id="hud" hidden>
+  <div class="hl"><div id="hearts" role="img" aria-label="Vita"></div><div id="runes" role="img" aria-label="Simboli del sigillo"></div></div>
+  <div class="hr"><div id="score">0</div><div id="combo"></div></div>
+</div>
+<div id="progress" hidden><i></i></div>
+<div id="tools">
+  <button id="bPause" aria-label="Pausa" hidden><svg viewBox="0 0 24 24"><path d="M7 5v14M17 5v14"/></svg></button>
+  <button id="bMute" aria-label="Attiva o disattiva l'audio"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="on" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+</div>
+
+<div id="pad" hidden>
+  <button id="tSlide" aria-label="Scivola"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg><span>Scivola</span></button>
+  <button id="tPower" aria-label="Attiva il potere"><i class="ring"></i><b id="pwName">Tequila Blast</b><small id="pwHint"></small></button>
+  <button id="tJump" aria-label="Salta"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg><span>Salta</span></button>
+</div>
+
+<div id="pops"></div>
+<div id="hint" role="status"></div>
+<div id="card" hidden><b id="cKanji"></b><div><small id="cSub"></small><h2 id="cName"></h2></div></div>
+<div id="story" hidden><p id="sWho"></p><p id="sText"></p><small>Tocca per continuare</small></div>
+<div id="cut" hidden><div class="band"><canvas id="cutC" width="720" height="480"></canvas><strong id="cutT"></strong></div></div>
+
+<section id="title" class="scr">
+  <div class="box">
+    <h1><span>Matteo:</span> <em>The Nine Tails Awakening</em></h1>
+    <p class="intro">Matteo, Quarto Hokage di Cassino, porta dentro di sé un potere antico. Una Volpe a Nove Code lo tiene sotto sigillo. <b>L’acqua è veleno. La tequila è potere.</b></p>
+    <button id="bStart" class="cta" disabled>Carico la leggenda…</button>
+    <ul class="how">
+      <li class="k"><kbd>↑</kbd><kbd>Spazio</kbd> salta, due volte per il doppio salto</li>
+      <li class="k"><kbd>↓</kbd> scivola</li>
+      <li class="k"><kbd>X</kbd> scatena il potere</li>
+      <li class="t"><kbd>Salta</kbd> due tocchi per il doppio salto</li>
+      <li class="t"><kbd>Scivola</kbd> sotto le bottiglie volanti</li>
+      <li class="t"><kbd>Potere</kbd> quando il cerchio si accende</li>
+    </ul>
+    <div class="items"><figure><canvas data-i="bottle"></canvas><figcaption>Veleno</figcaption></figure><figure><canvas data-i="wine"></canvas><figcaption>Punti</figcaption></figure><figure><canvas data-i="whisky"></canvas><figcaption>Vita</figcaption></figure><figure class="gold"><canvas data-i="tequila"></canvas><figcaption>Potere mistico</figcaption></figure></div>
+    <p id="best"></p>
+  </div>
+</section>
+
+<section id="pause" class="scr mid" hidden><div class="box"><h2>Pausa aperitivo</h2><button id="bResume" class="cta">Riprendi</button><button id="bQuit" class="alt">Torna all’inizio</button></div></section>
+<section id="over" class="scr mid" hidden><div class="box"><h2>Matteo è stato idratato</h2><p id="oWhy"></p><p class="pts">Punti <b id="oScore"></b></p><button id="bRetry" class="cta">Riprova da qui</button><button id="bHome" class="alt">Torna all’inizio</button></div></section>
+<section id="end" class="scr" hidden><div class="box">
+  <h2 class="fin"><span>Il sigillo è spezzato.</span><span>Le nove code sono cadute.</span><span>Matteo ha raggiunto la sua forma definitiva.</span></h2>
+  <p class="leg">The legend is no longer a legend.</p>
+  <p class="pts">Punteggio finale <b id="eScore"></b></p><p id="eInfo"></p>
+  <button id="bAgain" class="cta">Ricomincia la leggenda</button><button id="bShare" class="alt">Sfida gli amici</button>
+</div></section>
+<noscript>Per giocare serve JavaScript attivo.</noscript>
+<script src="vendor/phaser.min.js"></script>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
